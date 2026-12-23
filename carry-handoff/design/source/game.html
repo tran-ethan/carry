@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Game</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gabarito:wght@400;600;700&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#1D2126}a:hover{color:#1D2126}
+a:focus-visible,button:focus-visible,input:focus-visible{outline:3px solid #1D2126;outline-offset:2px}
+</style>
+</helmet>
+<div style="position: relative; width: 412px; height: 915px; box-sizing: border-box; display: flex; flex-direction: column; background: #F7F8F9; color: #1D2126; font-family: Gabarito, 'Trebuchet MS', sans-serif; font-size: 16px; line-height: 24px; overflow: hidden">
+<div style="padding: 40px 20px 0 8px; display: flex; align-items: center; justify-content: space-between">
+<a href="Main.dc.html" aria-label="End game" style="width: 48px; height: 48px; display: grid; place-items: center; color: #1D2126"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg></a>
+<div style="display: flex; align-items: baseline; gap: 8px"><span style="font-family: Gabarito, sans-serif; font-weight: 600; font-size: 28px; line-height: 36px">{{ score }}</span><span style="font-size: 14px; line-height: 20px; color: #5A626C">solved</span></div>
+</div>
+<div style="padding: 8px 20px 0; display: flex; align-items: center; gap: 12px">
+<div style="flex: 1; height: 16px; background: #E9EBEE; border-radius: 3px"><div style="width: {{ pct }}%; height: 16px; background: #1D2126; border-radius: 3px"></div></div>
+<div style="width: 44px; text-align: right; font-weight: 700" aria-label="Time left">{{ clock }}</div>
+</div>
+<div style="flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 20px">
+<sc-if value="{{ playing }}" hint-placeholder-val="{{ true }}">
+<div style="font-family: Gabarito, sans-serif; font-weight: 600; font-size: 76px; line-height: 80px; white-space: nowrap">{{ q }}</div>
+<div aria-live="off" style="min-width: 168px; height: 80px; box-sizing: border-box; padding: 0 20px; display: flex; align-items: center; justify-content: center; gap: 4px; background: #FFFFFF; border-radius: 12px; font-family: Gabarito, sans-serif; font-weight: 600; font-size: 56px; line-height: 64px"><span>{{ typed }}</span><span style="width: 3px; height: 48px; background: #1D2126"></span></div>
+</sc-if>
+<sc-if value="{{ done }}" hint-placeholder-val="{{ false }}">
+<h1 style="margin: 0; font-family: Gabarito, sans-serif; font-weight: 700; font-size: 56px; line-height: 60px">Time’s up</h1>
+<a href="Results.dc.html" style="height: 56px; display: flex; align-items: center; justify-content: center; border-radius: 12px; background: #1D2126; color: #FFFFFF; font-weight: 700; font-size: 18px; text-decoration: none; width: 240px">See results</a>
+</sc-if>
+</div>
+<div style="padding: 0 20px 32px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px">
+<sc-for list="{{ keys }}" as="k" hint-placeholder-count="9">
+<button onClick="{{ k.press }}" style="height: 72px; border: 0; border-radius: 12px; background: #E9EBEE; color: #1D2126; font-family: Gabarito, sans-serif; font-weight: 600; font-size: 32px; cursor: pointer; touch-action: manipulation">{{ k.d }}</button>
+</sc-for>
+<button onClick="{{ clear }}" style="height: 72px; border: 0; border-radius: 12px; background: none; color: #1D2126; font-family: inherit; font-weight: 700; font-size: 17px; cursor: pointer">Clear</button>
+<button onClick="{{ zero }}" style="height: 72px; border: 0; border-radius: 12px; background: #E9EBEE; color: #1D2126; font-family: Gabarito, sans-serif; font-weight: 600; font-size: 32px; cursor: pointer; touch-action: manipulation">0</button>
+<button onClick="{{ del }}" aria-label="Delete last digit" style="height: 72px; border: 0; border-radius: 12px; background: none; color: #1D2126; display: grid; place-items: center; cursor: pointer"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5h11v14H9l-6-7z"></path><path d="M12 9.5l5 5M17 9.5l-5 5"></path></svg></button>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":412,"height":915}}'>
+class Component extends DCLogic {
+constructor(p) { super(p); this.state = { i: 0, typed: '60', left: 84, score: 17 }; }
+componentWillUnmount() { clearInterval(this.t); }
+start() {
+if (this.t) return;
+this.t = setInterval(() => this.setState((s) => {
+if (s.left <= 1) clearInterval(this.t);
+return { left: Math.max(0, s.left - 1) };
+}), 1000);
+}
+press(d) {
+this.start();
+const qs = this.qs();
+this.setState((s) => {
+if (s.left === 0) return null;
+const typed = (s.typed + d).slice(0, 5);
+return typed === String(qs[s.i % qs.length][1]) ? { typed: '', i: s.i + 1, score: s.score + 1 } : { typed };
+});
+}
+qs() { return [['7 × 86', 602], ['143 − 76', 67], ['96 ÷ 8', 12], ['48 + 37', 85], ['7 × 68', 476], ['132 − 58', 74], ['152 ÷ 8', 19], ['63 + 29', 92], ['7 × 47', 329], ['5 × 34', 170], ['121 − 85', 36], ['136 ÷ 8', 17]]; }
+renderVals() {
+const s = this.state;
+const qs = this.qs();
+return {
+q: qs[s.i % qs.length][0], typed: s.typed, score: s.score, playing: s.left > 0, done: s.left === 0,
+pct: s.left / 120 * 100, clock: Math.floor(s.left / 60) + ':' + String(s.left % 60).padStart(2, '0'),
+keys: [1, 2, 3, 4, 5, 6, 7, 8, 9].map((d) => ({ d, press: () => this.press(d) })),
+zero: () => this.press(0), clear: () => this.setState({ typed: '' }), del: () => this.setState((p) => ({ typed: p.typed.slice(0, -1) }))
+};
+}
+}
+</script>
+</body>
+</html>

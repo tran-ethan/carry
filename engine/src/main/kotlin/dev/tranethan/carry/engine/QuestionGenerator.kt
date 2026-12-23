@@ -1,0 +1,59 @@
+package dev.tranethan.carry.engine
+
+import kotlin.random.Random
+
+data class QuestionRules(
+    val operations: List<Operation>,
+    val firstAddends: List<Int>,
+    val secondAddends: List<Int>,
+    val firstFactors: List<Int>,
+    val secondFactors: List<Int>,
+) {
+    init {
+        require(operations.isNotEmpty())
+        require(firstAddends.isNotEmpty() && secondAddends.isNotEmpty())
+        require(firstFactors.isNotEmpty() && secondFactors.isNotEmpty())
+        require(firstFactors.none { it == 0 }) { "Division would divide by zero" }
+    }
+
+    companion object {
+        val QuickPlay = QuestionRules(
+            operations = Operation.entries,
+            firstAddends = (2..100).toList(),
+            secondAddends = (2..100).toList(),
+            firstFactors = (2..12).toList(),
+            secondFactors = (2..100).toList(),
+        )
+    }
+}
+
+class QuestionGenerator(
+    private val random: Random = Random.Default,
+    private val rules: QuestionRules = QuestionRules.QuickPlay,
+) {
+    fun next(operation: Operation = rules.operations.random(random)): Problem {
+        val addend = rules.firstAddends.random(random)
+        val otherAddend = rules.secondAddends.random(random)
+        val factor = rules.firstFactors.random(random)
+        val otherFactor = rules.secondFactors.random(random)
+        return when (operation) {
+            Operation.ADDITION -> Problem(addend, operation, otherAddend)
+            Operation.SUBTRACTION -> Problem(addend + otherAddend, operation, addend)
+            Operation.MULTIPLICATION -> Problem(factor, operation, otherFactor)
+            Operation.DIVISION -> Problem(factor * otherFactor, operation, factor)
+        }
+    }
+
+    companion object {
+        /** Always draws from Quick play ranges, where every pattern has matching problems. */
+        fun matching(
+            pattern: Pattern,
+            random: Random = Random.Default,
+            accept: (Problem) -> Boolean = { true },
+        ): Problem {
+            val generator = QuestionGenerator(random)
+            return generateSequence { generator.next(pattern.operation) }
+                .first { pattern.matches(it) && accept(it) }
+        }
+    }
+}

@@ -24,3 +24,4 @@ dependencyResolutionManagement {
 
 rootProject.name = "Carry"
 include(":app")
+include(":engine")

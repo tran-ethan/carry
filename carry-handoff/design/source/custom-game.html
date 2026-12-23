@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Custom game</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gabarito:wght@400;600;700&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#1D2126}a:hover{color:#1D2126}
+a:focus-visible,button:focus-visible,input:focus-visible{outline:3px solid #1D2126;outline-offset:2px}
+</style>
+</helmet>
+<div style="position: relative; width: 412px; height: 915px; box-sizing: border-box; display: flex; flex-direction: column; background: #F7F8F9; color: #1D2126; font-family: Gabarito, 'Trebuchet MS', sans-serif; font-size: 16px; line-height: 24px; overflow: hidden">
+<div style="padding: 40px 20px 0 8px; display: flex; align-items: center; justify-content: space-between"><a href="Main.dc.html" aria-label="Back to home" style="width: 48px; height: 48px; display: grid; place-items: center; color: #1D2126"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12H4M11 5l-7 7 7 7"></path></svg></a><button style="height: 48px; border: 0; background: none; color: #1D2126; font: inherit; font-weight: 700; text-decoration: underline; text-underline-offset: 4px; cursor: pointer; padding: 0">Save as preset</button></div>
+<div style="padding: 4px 20px 0; display: flex; flex-direction: column; gap: 16px"><h1 style="margin: 0; font-family: Gabarito, sans-serif; font-weight: 700; font-size: 30px; line-height: 34px; text-wrap: balance">Custom game</h1>
+<div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px"><sc-for list="{{ ops }}" as="o" hint-placeholder-count="4"><button onClick="{{ o.pick }}" aria-pressed="{{ o.on }}" aria-label="{{ o.label }}" style="height: 48px; border: 0; border-radius: 12px; background: {{ o.bg }}; color: {{ o.fg }}; font-family: {{ o.font }}; font-weight: 700; font-size: {{ o.size }}; cursor: pointer; padding: 0">{{ o.t }}</button></sc-for></div>
+</div>
+<div style="margin-top: 20px; background: #FFFFFF; padding: 18px 20px 20px; display: flex; flex-direction: column; gap: 14px"><div><h2 style="margin: 0; font-family: Gabarito, sans-serif; font-weight: 600; font-size: 20px; line-height: 26px">Multiplication</h2>
+<div style="font-size: 14px; line-height: 20px; color: #5A626C">First number: tap the exact ones you want</div></div><div style="display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px"><sc-for list="{{ nums }}" as="n" hint-placeholder-count="12"><button onClick="{{ n.pick }}" aria-pressed="{{ n.on }}" style="height: 48px; border: 0; border-radius: 12px; background: {{ n.bg }}; color: {{ n.fg }}; font-family: Gabarito, sans-serif; font-weight: 600; font-size: 20px; cursor: pointer; padding: 0">{{ n.t }}</button></sc-for></div>
+<div style="display: flex; gap: 12px"><div style="flex: 1; display: flex; flex-direction: column; gap: 4px"><label for="lo" style="font-size: 14px; line-height: 20px; color: #5A626C">Second number from</label><input id="lo" value="{{ lo }}" onChange="{{ loSet }}" inputmode="numeric" style="height: 48px; width: 100%; box-sizing: border-box; border: 2px solid #7E8792; border-radius: 12px; background: #FFFFFF; color: #1D2126; padding: 0 14px; font-family: Gabarito, sans-serif; font-weight: 600; font-size: 20px"></div><div style="flex: 1; display: flex; flex-direction: column; gap: 4px"><label for="hi" style="font-size: 14px; line-height: 20px; color: #5A626C">to</label><input id="hi" value="{{ hi }}" onChange="{{ hiSet }}" inputmode="numeric" style="height: 48px; width: 100%; box-sizing: border-box; border: 2px solid #7E8792; border-radius: 12px; background: #FFFFFF; color: #1D2126; padding: 0 14px; font-family: Gabarito, sans-serif; font-weight: 600; font-size: 20px"></div></div></div>
+<div style="padding: 20px 20px 0; display: flex; flex-direction: column; gap: 10px"><h2 style="margin: 0; font-family: Gabarito, sans-serif; font-weight: 600; font-size: 20px; line-height: 26px">Length</h2>
+<div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px"><sc-for list="{{ lens }}" as="o" hint-placeholder-count="4"><button onClick="{{ o.pick }}" aria-pressed="{{ o.on }}" aria-label="{{ o.label }}" style="height: 48px; border: 0; border-radius: 12px; background: {{ o.bg }}; color: {{ o.fg }}; font-family: {{ o.font }}; font-weight: 700; font-size: {{ o.size }}; cursor: pointer; padding: 0">{{ o.t }}</button></sc-for></div>
+</div>
+<div style="padding: 20px 20px 0; display: flex; flex-direction: column; gap: 2px"><div style="display: flex; justify-content: space-between"><label for="mix" style="font-family: Gabarito, sans-serif; font-weight: 600; font-size: 20px; line-height: 26px">From your slowest patterns</label><strong>{{ mix }}%</strong></div><input id="mix" type="range" min="0" max="100" step="10" value="{{ mix }}" onChange="{{ mixSet }}" style="width: 100%; height: 48px; margin: 0; accent-color: #1D2126"></div>
+<div style="flex: 1"></div><div style="padding: 0 20px 28px"><a href="Game.dc.html" style="height: 56px; display: flex; align-items: center; justify-content: center; border-radius: 12px; background: #1D2126; color: #FFFFFF; font-weight: 700; font-size: 18px; text-decoration: none">{{ cta }}</a></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":412,"height":915}}'>
+class Component extends DCLogic {
+constructor(p) { super(p); this.state = { ops: [false, false, true, false], nums: [7, 8, 12], len: 1, mix: 40, lo: '12', hi: '99' }; }
+renderVals() {
+const s = this.state;
+const look = (on) => ({ on, bg: on ? '#1D2126' : '#E9EBEE', fg: on ? '#FFFFFF' : '#1D2126' });
+const lens = ['1 min', '2 min', '5 min', 'No limit'];
+const names = ['Addition', 'Subtraction', 'Multiplication', 'Division'];
+const text = "Gabarito, 'Trebuchet MS', sans-serif";
+return {
+ops: ['+', '−', '×', '÷'].map((t, i) => ({ t, label: names[i], font: 'Gabarito, sans-serif', size: '28px', ...look(s.ops[i]), pick: () => { const ops = s.ops.map((v, j) => j === i ? !v : v); if (ops.some(Boolean)) this.setState({ ops }); } })),
+nums: [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13].map((t) => ({ t, ...look(s.nums.includes(t)), pick: () => { const nums = s.nums.includes(t) ? s.nums.filter((x) => x !== t) : [...s.nums, t]; if (nums.length) this.setState({ nums }); } })),
+lens: lens.map((t, i) => ({ t, label: t, font: text, size: '16px', ...look(s.len === i), pick: () => this.setState({ len: i }) })),
+mix: s.mix, mixSet: (e) => this.setState({ mix: Number(e.target.value) }),
+lo: s.lo, loSet: (e) => this.setState({ lo: e.target.value.replace(/[^0-9]/g, '').slice(0, 4) }),
+hi: s.hi, hiSet: (e) => this.setState({ hi: e.target.value.replace(/[^0-9]/g, '').slice(0, 4) }),
+cta: s.len === 3 ? 'Play with no limit' : 'Play for ' + lens[s.len]
+};
+}
+}
+</script>
+</body>
+</html>
