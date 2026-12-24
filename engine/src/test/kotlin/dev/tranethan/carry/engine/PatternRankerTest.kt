@@ -72,6 +72,21 @@ class PatternRankerTest {
     }
 
     @Test
+    fun `a pattern split between very fast and very slow keeps a score`() {
+        val score = PatternRanker.rank(steady + times(7, 4, 2_000) + times(7, 4, 30_000)).score(times7)
+        assertEquals(4_000.0, score.usualMillis, 1.0)
+        assertTrue("${score.slowdown}", score.slowdown.isFinite())
+    }
+
+    @Test
+    fun `a usual time split between very fast and very slow keeps a score`() {
+        val others = times(3, 4, 2_000) + times(4, 4, 30_000)
+        val score = PatternRanker.rank(others + times(7, 8, 4_000)).score(times7)
+        assertEquals(2_000.0, score.usualMillis, 1.0)
+        assertTrue("${score.slowdown}", score.slowdown.isFinite())
+    }
+
+    @Test
     fun `recent attempts count for more`() {
         val mixed = times(7, 20, 6_000) to times(7, 20, 4_200)
         val improved = PatternRanker.rank(steady + mixed.first + mixed.second).score(times7)

@@ -139,9 +139,11 @@ object PatternRanker {
         }
     }
 
-    // Measured from the middle of the list itself, so a very slow pattern keeps its attempts.
+    // Measured from the middle of the list itself, so a very slow pattern keeps its attempts. The
+    // centre is a real value: halfway between two distant ones, it could be too far from them all.
     private fun <T> withoutOutliers(items: List<T>, value: (T) -> Double): List<T> {
-        val centre = median(items.map(value))
+        if (items.isEmpty()) return items
+        val centre = items.map(value).sorted()[(items.size - 1) / 2]
         return items.filter { abs(value(it) - centre) <= outlierLimit }
     }
 
