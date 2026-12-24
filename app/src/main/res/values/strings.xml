@@ -13,4 +13,27 @@
     <string name="done">Done</string>
     <string name="clear">Clear</string>
     <string name="delete_last_digit">Delete last digit</string>
+    <string name="best_yet">Your best yet</string>
+    <string name="up_from">Up from %1$d</string>
+    <string name="your_best">Your best is %1$d</string>
+    <string name="on_average">on average</string>
+    <string name="slowest_this_round">Slowest this round</string>
+    <string name="seconds">%1$s s</string>
+    <string name="tab_play">Play</string>
+    <string name="tab_history">History</string>
+    <string name="best">Best</string>
+    <string name="best_score">Best %1$d</string>
+    <string name="no_games_yet">Games you play will show up here.</string>
+    <string name="quick_play_scores">Quick play scores</string>
+    <plurals name="last_games">
+        <item quantity="one">%1$d game</item>
+        <item quantity="other">Last %1$d games</item>
+    </plurals>
+    <plurals name="score_chart">
+        <item quantity="one">Quick play score: %2$s</item>
+        <item quantity="other">Quick play scores over the last %1$d games: %2$s</item>
+    </plurals>
+    <string name="ended_early">Ended after %1$s</string>
+    <string name="today">Today</string>
+    <string name="yesterday">Yesterday</string>
 </resources>

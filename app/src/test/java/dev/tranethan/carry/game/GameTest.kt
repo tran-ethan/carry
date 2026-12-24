@@ -151,6 +151,49 @@ class GameTest {
     }
 
     @Test
+    fun `progress is reported after an answer, a pause and the end`() {
+        val reports = mutableListOf<String>()
+        val game = Game(
+            clock = { now },
+            onProgress = { reports += "${it.phase} ${it.score} ${it.playedMillis}" },
+        ) { first }
+        game.start()
+        now += 3_000
+        "602".forEach { game.digit(it.digitToInt()) }
+        now += 1_000
+        game.pause()
+        game.pause()
+        now += 50_000
+        game.resume()
+        now += 500_000
+        game.tick()
+        game.tick()
+        assertEquals(listOf("PLAYING 1 3000", "PAUSED 1 4000", "FINISHED 1 120000"), reports)
+    }
+
+    @Test
+    fun `a game picked up later continues from where it stopped`() {
+        val earlier = Attempt(second, firstDigitMillis = 500, totalMillis = 1_000)
+        val game = Game(
+            clock = { now },
+            earlierAttempts = listOf(earlier),
+            earlierPlayedMillis = 30_000,
+        ) { first }
+        game.start()
+        now += 600_000
+        game.tick()
+        assertEquals(Phase.PAUSED, game.phase)
+        assertEquals(90_000, game.remainingMillis)
+        assertEquals(1, game.score)
+
+        game.resume()
+        now += 2_000
+        "602".forEach { game.digit(it.digitToInt()) }
+        assertEquals(listOf(earlier, Attempt(first, 2_000, 2_000)), game.attempts)
+        assertEquals(88_000, game.remainingMillis)
+    }
+
+    @Test
     fun `typing stops at five digits`() {
         type("1234567")
         assertEquals("12345", game.typed)

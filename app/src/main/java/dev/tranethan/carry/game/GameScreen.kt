@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
@@ -18,6 +17,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.union
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.wrapContentHeight
@@ -28,7 +28,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -41,7 +40,6 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.keepScreenOn
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -49,30 +47,28 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.tranethan.carry.R
 import dev.tranethan.carry.engine.Operation
 import dev.tranethan.carry.engine.Problem
+import dev.tranethan.carry.ui.LimitFontScale
 import dev.tranethan.carry.ui.PrimaryButton
-import dev.tranethan.carry.ui.SecondaryButton
+import dev.tranethan.carry.ui.clockText
 import dev.tranethan.carry.ui.theme.CarryShapes
 import dev.tranethan.carry.ui.theme.CarryTheme
 import dev.tranethan.carry.ui.theme.CarryType
-import java.util.Locale
 
 internal const val ANSWER_BOX_TAG = "answer"
 
-// Enough for "Time's up" and its two buttons at the largest font scale, the tallest thing shown here.
-private val heightBesideKeys = 340.dp
+// The header, the question with its answer box, and the gaps between keys, at the largest font scale.
+private val heightBesideKeys = 312.dp
 
 @Composable
 fun GameScreen(
     game: Game,
     onPause: () -> Unit,
     onResume: () -> Unit,
-    onPlayAgain: () -> Unit,
     onLeave: () -> Unit,
 ) {
     LaunchedEffect(game) {
@@ -97,6 +93,7 @@ fun GameScreen(
     ) {
         val keyHeight = ((maxHeight - heightBesideKeys) / 4).coerceIn(48.dp, 72.dp)
 
+        // The numerals are already far larger than reading text, and the keypad has to fit below them.
         LimitFontScale(1.3f) {
             Column(Modifier.widthIn(max = 480.dp).fillMaxSize()) {
                 Header(game.score, onLeave)
@@ -112,14 +109,12 @@ fun GameScreen(
                             AnswerBox(game.typed)
                         }
 
-                        Game.Phase.PAUSED -> Stopped(stringResource(R.string.paused)) {
-                            PrimaryButton(stringResource(R.string.keep_going), onResume, Modifier.fillMaxWidth())
+                        Game.Phase.PAUSED -> {
+                            StoppedTitle(stringResource(R.string.paused))
+                            PrimaryButton(stringResource(R.string.keep_going), onResume, Modifier.width(240.dp))
                         }
 
-                        Game.Phase.FINISHED -> Stopped(stringResource(R.string.times_up)) {
-                            PrimaryButton(stringResource(R.string.play_again), onPlayAgain, Modifier.fillMaxWidth())
-                            SecondaryButton(stringResource(R.string.done), onLeave, Modifier.fillMaxWidth())
-                        }
+                        Game.Phase.FINISHED -> StoppedTitle(stringResource(R.string.times_up))
                     }
                 }
                 Keypad(
@@ -170,7 +165,7 @@ private fun Header(score: Int, onLeave: () -> Unit) {
 @Composable
 private fun TimerBar(game: Game) {
     val secondsLeft by remember(game) { derivedStateOf { (game.remainingMillis + 999) / 1000 } }
-    val clock = String.format(Locale.ROOT, "%d:%02d", secondsLeft / 60, secondsLeft % 60)
+    val clock = clockText(secondsLeft)
     val timeLeft = stringResource(R.string.time_left, clock)
     val fill = MaterialTheme.colorScheme.onBackground
 
@@ -232,23 +227,8 @@ private fun AnswerBox(typed: String) {
 }
 
 @Composable
-private fun Stopped(title: String, buttons: @Composable ColumnScope.() -> Unit) {
+private fun StoppedTitle(title: String) {
     Text(title, style = CarryType.answer.copy(lineHeight = 60.sp), maxLines = 1)
-    Column(
-        Modifier.widthIn(max = 240.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-        content = buttons,
-    )
-}
-
-// The numerals are already far larger than reading text, and the keypad has to fit below them.
-@Composable
-private fun LimitFontScale(max: Float, content: @Composable () -> Unit) {
-    val density = LocalDensity.current
-    CompositionLocalProvider(
-        LocalDensity provides Density(density.density, density.fontScale.coerceAtMost(max)),
-        content = content,
-    )
 }
 
 @Preview(widthDp = 412, heightDp = 915)
@@ -259,7 +239,6 @@ private fun GameScreenPreview() {
             game = Game(clock = { 0 }) { Problem(7, Operation.MULTIPLICATION, 86) },
             onPause = {},
             onResume = {},
-            onPlayAgain = {},
             onLeave = {},
         )
     }

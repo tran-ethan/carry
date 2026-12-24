@@ -18,7 +18,6 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
-import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.text.TextLayoutResult
@@ -47,7 +46,7 @@ class GameScreenTest {
     fun aSecondThumbCountsBeforeTheFirstLifts() {
         val game = Game(clock = { 0 }) { Problem(7, Operation.MULTIPLICATION, 86) }
         rule.setContent {
-            CarryTheme { GameScreen(game, onPause = {}, onResume = {}, onPlayAgain = {}, onLeave = {}) }
+            CarryTheme { GameScreen(game, onPause = {}, onResume = {}, onLeave = {}) }
         }
         val one = rule.onNodeWithText("1").fetchSemanticsNode().boundsInRoot.center
         val three = rule.onNodeWithText("3").fetchSemanticsNode().boundsInRoot.center
@@ -66,7 +65,7 @@ class GameScreenTest {
     fun aTapBetweenTwoKeysCounts() {
         val game = Game(clock = { 0 }) { Problem(7, Operation.MULTIPLICATION, 86) }
         rule.setContent {
-            CarryTheme { GameScreen(game, onPause = {}, onResume = {}, onPlayAgain = {}, onLeave = {}) }
+            CarryTheme { GameScreen(game, onPause = {}, onResume = {}, onLeave = {}) }
         }
         val five = rule.onNodeWithText("5").fetchSemanticsNode().boundsInRoot
         val six = rule.onNodeWithText("6").fetchSemanticsNode().boundsInRoot
@@ -81,23 +80,20 @@ class GameScreenTest {
     }
 
     @Test
-    fun everyButtonFitsASmallScreenWithLargeTextWhenTimeIsUp() {
-        var now = 0L
-        val game = Game(clock = { now }) { Problem(7, Operation.MULTIPLICATION, 86) }
+    fun everyButtonFitsASmallScreenWithLargeTextWhilePaused() {
+        val game = Game(clock = { 0 }) { Problem(7, Operation.MULTIPLICATION, 86) }
         rule.setContent {
             CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, fontScale = 2f)) {
                 CarryTheme {
                     Box(Modifier.size(360.dp, 640.dp)) {
-                        GameScreen(game, onPause = {}, onResume = {}, onPlayAgain = {}, onLeave = {})
+                        GameScreen(game, onPause = {}, onResume = {}, onLeave = {})
                     }
                 }
             }
         }
         rule.waitForIdle()
-        now = 120_000
-        rule.runOnIdle { game.tick() }
-        rule.onNodeWithText("Play again").assertHeightIsAtLeast(56.dp)
-        rule.onNodeWithText("Done").assertHeightIsAtLeast(56.dp)
+        rule.runOnIdle { game.pause() }
+        rule.onNodeWithText("Keep going").assertHeightIsAtLeast(56.dp)
         rule.onNodeWithText("1").assertHeightIsAtLeast(48.dp)
     }
 
@@ -108,7 +104,7 @@ class GameScreenTest {
             CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, fontScale = 2f)) {
                 CarryTheme {
                     Box(Modifier.size(360.dp, 640.dp)) {
-                        GameScreen(game, onPause = {}, onResume = {}, onPlayAgain = {}, onLeave = {})
+                        GameScreen(game, onPause = {}, onResume = {}, onLeave = {})
                     }
                 }
             }
@@ -125,20 +121,11 @@ class GameScreenTest {
     }
 
     @Test
-    fun whenTimeRunsOutThePlayerCanPlayAgainOrLeave() {
+    fun whenTimeRunsOutTheQuestionIsHidden() {
         var now = 0L
-        val actions = mutableListOf<String>()
         val game = Game(clock = { now }) { Problem(7, Operation.MULTIPLICATION, 86) }
         rule.setContent {
-            CarryTheme {
-                GameScreen(
-                    game = game,
-                    onPause = {},
-                    onResume = {},
-                    onPlayAgain = { actions += "again" },
-                    onLeave = { actions += "leave" },
-                )
-            }
+            CarryTheme { GameScreen(game, onPause = {}, onResume = {}, onLeave = {}) }
         }
         rule.onNodeWithText("2:00").assertIsDisplayed()
 
@@ -151,9 +138,5 @@ class GameScreenTest {
         rule.onNodeWithText("0:00").assertIsDisplayed()
         rule.onNodeWithText("7 × 86").assertDoesNotExist()
         rule.onNodeWithText("Time’s up").assertIsDisplayed()
-
-        rule.onNodeWithText("Play again").performClick()
-        rule.onNodeWithText("Done").performClick()
-        assertEquals(listOf("again", "leave"), actions)
     }
 }

@@ -1,0 +1,174 @@
+package dev.tranethan.carry.history
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.add
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.union
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import dev.tranethan.carry.R
+import dev.tranethan.carry.data.GameMode
+import dev.tranethan.carry.data.GameRecord
+import dev.tranethan.carry.data.GameState
+import dev.tranethan.carry.data.quickPlayScores
+import dev.tranethan.carry.ui.clockText
+import dev.tranethan.carry.ui.theme.CarryShapes
+import dev.tranethan.carry.ui.theme.CarryTheme
+import dev.tranethan.carry.ui.theme.CarryType
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
+
+/** @param games newest first. */
+@Composable
+fun HistoryScreen(games: List<GameRecord>, today: LocalDate, modifier: Modifier = Modifier) {
+    val scores = remember(games) { games.quickPlayScores() }
+    val days = remember(games) { games.groupBy { it.day() }.toList() }
+    val insets = WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)
+
+    Column(modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+        Column(
+            Modifier
+                .windowInsetsPadding(insets.add(WindowInsets(top = 8.dp)).union(WindowInsets(top = 52.dp)))
+                .padding(horizontal = 20.dp),
+            verticalArrangement = Arrangement.spacedBy(20.dp),
+        ) {
+            Text(
+                stringResource(R.string.tab_history),
+                Modifier.semantics { heading() },
+                style = CarryType.title,
+            )
+            if (scores.isNotEmpty()) QuickPlayScores(ScoreTrend(scores))
+            if (games.isEmpty()) {
+                Text(
+                    stringResource(R.string.no_games_yet),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+        if (games.isEmpty()) return@Column
+        LazyColumn(
+            Modifier
+                .padding(top = 16.dp)
+                .weight(1f)
+                .fillMaxWidth()
+                .clip(CarryShapes.sheet)
+                .background(MaterialTheme.colorScheme.surface),
+            contentPadding = PaddingValues(20.dp),
+        ) {
+            days.forEachIndexed { index, (day, played) ->
+                item(key = day.toString()) {
+                    Text(
+                        dayText(day, today),
+                        Modifier.padding(top = if (index == 0) 0.dp else 16.dp).semantics { heading() },
+                        style = CarryType.heading,
+                    )
+                }
+                items(played, key = { it.id }) { GameRow(it) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun QuickPlayScores(trend: ScoreTrend) {
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Row {
+            Text(
+                stringResource(R.string.quick_play_scores),
+                Modifier.weight(1f).alignByBaseline().semantics { heading() },
+                style = CarryType.heading,
+            )
+            Text(
+                pluralStringResource(R.plurals.last_games, trend.shown.size, trend.shown.size),
+                Modifier.alignByBaseline(),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = CarryType.small,
+            )
+        }
+        ScoreChart(trend)
+    }
+}
+
+@Composable
+private fun GameRow(game: GameRecord) {
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = 58.dp).padding(vertical = 6.dp).semantics(mergeDescendants = true) {},
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(
+                when (game.mode) {
+                    GameMode.QUICK_PLAY -> stringResource(R.string.quick_play)
+                },
+            )
+            Text(
+                if (game.state == GameState.ENDED_EARLY) {
+                    stringResource(R.string.ended_early, clockText(game.playedMillis / 1000))
+                } else {
+                    stringResource(R.string.quick_play_summary)
+                },
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = CarryType.small,
+            )
+        }
+        Text(
+            game.score.toString(),
+            style = CarryType.heading.copy(fontSize = 24.sp, lineHeight = 32.sp),
+        )
+    }
+}
+
+@Composable
+private fun dayText(day: LocalDate, today: LocalDate) = when (day) {
+    today -> stringResource(R.string.today)
+    today.minusDays(1) -> stringResource(R.string.yesterday)
+    else -> olderDayText(day, today)
+}
+
+private fun GameRecord.day(): LocalDate =
+    Instant.ofEpochMilli(startedAt).atZone(ZoneId.systemDefault()).toLocalDate()
+
+@Preview(widthDp = 412, heightDp = 915)
+@Composable
+private fun HistoryScreenPreview() {
+    val now = 1_800_000_000_000
+    val games = listOf(44, 46, 42, 43, 41, 38, 39, 36).mapIndexed { index, score ->
+        GameRecord(
+            id = index + 1L,
+            mode = GameMode.QUICK_PLAY,
+            startedAt = now - index * 40_000_000L,
+            durationMillis = 120_000,
+            playedMillis = 120_000,
+            score = score,
+            state = GameState.COMPLETE,
+        )
+    }
+    CarryTheme { HistoryScreen(games, games.first().day()) }
+}

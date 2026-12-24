@@ -7,34 +7,43 @@ import androidx.compose.runtime.setValue
 import dev.tranethan.carry.engine.Attempt
 import dev.tranethan.carry.engine.Problem
 
-/** Times are measured in played time, which stands still while the game is paused. */
+/**
+ * Times are measured in played time, which stands still while the game is paused.
+ *
+ * @param earlierPlayedMillis more than zero for a game the app closed in the middle of. It opens paused.
+ * @param onProgress called after everything that should survive the app closing.
+ */
 class Game(
     private val clock: () -> Long,
     private val durationMillis: Long = QUICK_PLAY_MILLIS,
+    earlierAttempts: List<Attempt> = emptyList(),
+    earlierPlayedMillis: Long = 0,
+    private val onProgress: (Game) -> Unit = {},
     private val nextProblem: () -> Problem,
 ) {
     enum class Phase { PLAYING, PAUSED, FINISHED }
 
-    var phase by mutableStateOf(Phase.PLAYING)
+    var phase by mutableStateOf(if (earlierPlayedMillis > 0) Phase.PAUSED else Phase.PLAYING)
         private set
     var problem by mutableStateOf(nextProblem())
         private set
     var typed by mutableStateOf("")
         private set
-    var score by mutableStateOf(0)
+    var score by mutableStateOf(earlierAttempts.size)
         private set
-    var remainingMillis by mutableLongStateOf(durationMillis)
+    var remainingMillis by mutableLongStateOf(durationMillis - earlierPlayedMillis)
         private set
 
     val fractionLeft get() = remainingMillis.toFloat() / durationMillis
+    val playedMillis get() = durationMillis - remainingMillis
 
-    private val answered = mutableListOf<Attempt>()
+    private val answered = earlierAttempts.toMutableList()
     val attempts: List<Attempt> get() = answered
 
-    private var playedBeforeResume = 0L
+    private var playedBeforeResume = earlierPlayedMillis
     private var resumedAt: Long? = null
 
-    private var askedAt = 0L
+    private var askedAt = earlierPlayedMillis
     private var firstDigitAt: Long? = null
     private var corrections = 0
     private var correcting = false
@@ -62,6 +71,7 @@ class Game(
         )
         score++
         ask(now)
+        onProgress(this)
     }
 
     fun delete() = correct { it.dropLast(1) }
@@ -77,6 +87,7 @@ class Game(
         playedBeforeResume = played()
         phase = Phase.PAUSED
         excluded = true
+        onProgress(this)
     }
 
     fun resume() {
@@ -109,7 +120,10 @@ class Game(
     private fun isRunning(): Boolean {
         if (phase != Phase.PLAYING) return false
         remainingMillis = (durationMillis - played()).coerceAtLeast(0)
-        if (remainingMillis == 0L) phase = Phase.FINISHED
+        if (remainingMillis == 0L) {
+            phase = Phase.FINISHED
+            onProgress(this)
+        }
         return phase == Phase.PLAYING
     }
 
