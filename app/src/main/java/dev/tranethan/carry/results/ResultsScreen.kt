@@ -78,7 +78,7 @@ fun ResultsScreen(results: Results, onPlayAgain: () -> Unit, onDone: () -> Unit)
                         when (results.mode) {
                             GameMode.QUICK_PLAY -> R.string.play_again
                             GameMode.TRAINING -> R.string.train_again
-                            GameMode.CALIBRATION -> R.string.see_what_slows_you
+                            GameMode.CALIBRATION -> R.string.see_your_list
                         },
                     ),
                     onPlayAgain,

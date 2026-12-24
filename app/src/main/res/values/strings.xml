@@ -112,7 +112,10 @@
     <string name="when_it_is_not">When it isn’t</string>
 
     <string name="calibration_title">%1$d questions to find what slows you down</string>
-    <string name="calibration_title_left">%1$d more questions to find what slows you down</string>
+    <plurals name="calibration_title_left">
+        <item quantity="one">%1$d more question to find what slows you down</item>
+        <item quantity="other">%1$d more questions to find what slows you down</item>
+    </plurals>
     <string name="calibration_why">They cover every kind of sum evenly, so your list is ready today. From normal games alone it would take 9 or more.</string>
     <plurals name="calibration_time">
         <item quantity="one">About %1$d minute. You can pause and come back.</item>
@@ -129,5 +132,5 @@
     <string name="mixed_into_next">We’ll mix a few of these into your next games.</string>
     <string name="train_again">Train again</string>
     <string name="list_ready">Your list is ready</string>
-    <string name="see_what_slows_you">See what slows you down</string>
+    <string name="see_your_list">See your list</string>
 </resources>

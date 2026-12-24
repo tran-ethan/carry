@@ -12,13 +12,11 @@ import dev.tranethan.carry.engine.PatternReport
 import dev.tranethan.carry.engine.PatternScore
 
 /**
- * @property unfinishedCalibration null when there is none to come back to.
- * @property calibrationLeft how many questions it, or a new calibration, still needs.
+ * @property calibrationLeft how many questions an unfinished calibration, or a new one, still needs.
  */
 class Insights(
     val report: PatternReport,
     val details: Map<Pattern, PatternDetail> = emptyMap(),
-    val unfinishedCalibration: GameRecord? = null,
     val calibrationLeft: Int = Calibration.LENGTH,
 ) {
     val slowest: List<PatternScore> = report.slow.take(SLOWEST_SHOWN)
@@ -39,9 +37,8 @@ class Insights(
             val answered = attempts.count { it.gameId == unfinished?.id && !it.excluded }
             return Insights(
                 report = report,
-                details = report.slow.mapNotNull { PatternRanker.explain(history, it.pattern) }
+                details = PatternRanker.explain(history, report.slow.map { it.pattern })
                     .associateBy { it.score.pattern },
-                unfinishedCalibration = unfinished,
                 calibrationLeft = Calibration.LENGTH - answered,
             )
         }

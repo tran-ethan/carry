@@ -95,6 +95,9 @@ interface GameDao {
     @Query("SELECT * FROM game WHERE state = 'UNFINISHED' ORDER BY id DESC LIMIT 1")
     fun unfinishedGame(): GameRecord?
 
+    @Query("SELECT * FROM game WHERE mode = 'CALIBRATION' ORDER BY startedAt DESC, id DESC LIMIT 1")
+    fun lastCalibration(): GameRecord?
+
     @Query("SELECT * FROM attempt WHERE gameId = :gameId ORDER BY id")
     fun attempts(gameId: Long): List<AttemptRecord>
 

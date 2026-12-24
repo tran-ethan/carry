@@ -24,7 +24,9 @@ class EmptyDatabase : ExternalResource() {
     private val app get() = InstrumentationRegistry.getInstrumentation().targetContext.applicationContext as TestApplication
 
     val dao get() = app.database.games()
-    val store get() = app.games
+    var store
+        get() = app.games
+        set(value) { app.games = value }
 
     override fun before() {
         app.database = Room.inMemoryDatabaseBuilder(app, CarryDatabase::class.java).build()

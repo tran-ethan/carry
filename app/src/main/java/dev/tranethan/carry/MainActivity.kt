@@ -107,7 +107,10 @@ private fun Screens(viewModel: GameViewModel, games: List<GameRecord>?, insights
             game = game,
             onPause = viewModel::pause,
             onResume = viewModel::resume,
-            onLeave = viewModel::leave,
+            onLeave = {
+                showsCalibration = false
+                viewModel.leave()
+            },
         )
 
         results != null -> ResultsScreen(

@@ -71,15 +71,14 @@ class GameViewModel(private val store: GameStore) : ViewModel() {
 
     /** Continues an unfinished calibration if there is one. */
     fun startCalibration() {
-        val unfinished = insights.value?.unfinishedCalibration
-        if (unfinished == null) {
-            start(store.begin(GameMode.CALIBRATION, durationMillis = 0, settings = Random.nextLong().toString()))
-            return
-        }
         if (isLoading) return
         isLoading = true
         viewModelScope.launch {
-            start(store.continueGame(unfinished))
+            // Read from the store, because insights can lag behind a calibration that was just left.
+            start(
+                store.calibrationToContinue()
+                    ?: store.begin(GameMode.CALIBRATION, durationMillis = 0, settings = Random.nextLong().toString()),
+            )
             isLoading = false
         }
     }

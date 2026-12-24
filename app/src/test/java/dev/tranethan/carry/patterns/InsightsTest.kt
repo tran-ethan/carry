@@ -10,7 +10,6 @@ import dev.tranethan.carry.engine.Operation
 import dev.tranethan.carry.engine.Pattern
 import dev.tranethan.carry.engine.Problem
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -28,7 +27,6 @@ class InsightsTest {
         val unfinished = calibration(2, GameState.ENDED_EARLY)
         val attempts = List(10) { attempt(1) } + List(5) { attempt(2) } + attempt(2, excluded = true)
         val insights = Insights.of(listOf(unfinished, calibration(1, GameState.COMPLETE)), attempts)
-        assertEquals(unfinished, insights.unfinishedCalibration)
         assertEquals(Calibration.LENGTH - 5, insights.calibrationLeft)
     }
 
@@ -38,7 +36,6 @@ class InsightsTest {
             listOf(calibration(2, GameState.COMPLETE), calibration(1, GameState.ENDED_EARLY)),
             List(5) { attempt(1) },
         )
-        assertNull(insights.unfinishedCalibration)
         assertEquals(Calibration.LENGTH, insights.calibrationLeft)
     }
 

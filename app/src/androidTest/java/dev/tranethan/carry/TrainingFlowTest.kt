@@ -13,19 +13,23 @@ import androidx.test.core.app.ActivityScenario
 import androidx.test.espresso.Espresso.pressBack
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import dev.tranethan.carry.data.AttemptRecord
+import dev.tranethan.carry.data.GameDao
 import dev.tranethan.carry.data.GameMode
 import dev.tranethan.carry.data.GameRecord
 import dev.tranethan.carry.data.GameState
+import dev.tranethan.carry.data.GameStore
 import dev.tranethan.carry.data.toSettings
 import dev.tranethan.carry.engine.Attempt
 import dev.tranethan.carry.engine.Calibration
 import dev.tranethan.carry.engine.Operation
 import dev.tranethan.carry.engine.Pattern
 import dev.tranethan.carry.engine.Problem
+import dev.tranethan.carry.game.Game
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -81,7 +85,7 @@ class TrainingFlowTest {
         openApp()
         waitFor("210 questions to find what slows you down")
         rule.onNodeWithText("Start").performClick()
-        rule.onNodeWithText("210 left").assertIsDisplayed()
+        waitFor("210 left")
         repeat(2) { rule.solve() }
         rule.onNodeWithText("208 left").assertIsDisplayed()
         val seen = rule.currentProblem()
@@ -102,6 +106,46 @@ class TrainingFlowTest {
         assertEquals(GameMode.CALIBRATION, game.mode)
         assertEquals(4, game.score)
         assertEquals(listOf(false, false, true, false), database.dao.attempts(game.id).map { it.excluded })
+    }
+
+    @Test
+    fun aNewPlayerWhoReopensAndLeavesDoesNotSeeTheIntroAgain() {
+        database.dao.save(
+            game(GameMode.CALIBRATION, GameState.UNFINISHED, settings = "4", playedMillis = 8_000),
+            times(3, 2, 4_000),
+        )
+        val dao = database.dao
+        database.store = GameStore(
+            object : GameDao by dao {
+                override fun save(game: GameRecord, newAttempts: List<AttemptRecord>): Long {
+                    Thread.sleep(500)
+                    return dao.save(game, newAttempts)
+                }
+            },
+        )
+        openApp()
+        waitFor("Paused")
+        rule.onNodeWithContentDescription("End game").performClick()
+        rule.onNodeWithText("Skip and just play").assertDoesNotExist()
+        waitFor("Quick play")
+    }
+
+    @Test
+    fun aCalibrationThatWasJustLeftIsContinued() {
+        val store = database.store
+        val attempts = times(3, 2, 4_000).map { it.toAttempt() }
+        store.begin(GameMode.CALIBRATION, durationMillis = 0, settings = "4").save(
+            Game(clock = { 0 }, durationMillis = null, length = Calibration.LENGTH, earlierAttempts = attempts) {
+                Calibration(4).question(it)
+            },
+            leaving = true,
+        )
+        val continued = runBlocking { store.calibrationToContinue()!! }
+        assertEquals("4", continued.settings)
+        assertEquals(attempts, continued.earlierAttempts)
+
+        database.dao.save(game(GameMode.CALIBRATION, GameState.COMPLETE, settings = "5"), times(3, 2, 4_000))
+        assertNull(runBlocking { store.calibrationToContinue() })
     }
 
     @Test
@@ -126,7 +170,7 @@ class TrainingFlowTest {
         rule.solve()
         rule.onNodeWithText("All done").assertIsDisplayed()
         waitFor("Your list is ready")
-        rule.onNodeWithText("See what slows you down").performClick()
+        rule.onNodeWithText("See your list").performClick()
         waitFor("Slowest patterns")
         rule.onNodeWithContentDescription("Train 7 times two digits").assertIsOn()
         assertEquals(GameState.COMPLETE, endedGames(1).single().state)

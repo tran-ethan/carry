@@ -69,8 +69,7 @@ object PatternRanker {
 
     /** @param history every attempt, oldest first. */
     fun rank(history: List<Attempt>): PatternReport {
-        val groups = groups(history)
-        val samples = Pattern.all.map { Sample(it, ratios(it, groups)) }
+        val samples = samples(groups(history))
         val spread = spread(samples)
         val (ranked, unranked) = samples.partition { it.attempts >= MIN_ATTEMPTS }
         val (slow, onPace) = ranked.sortedByDescending { it.slowdown }.partition {
@@ -91,7 +90,7 @@ object PatternRanker {
      */
     fun compare(history: List<Attempt>, game: List<Attempt>, patterns: List<Pattern>): List<PatternChange> {
         val groups = groups(history + game)
-        val spread = spread(Pattern.all.map { Sample(it, ratios(it, groups)) })
+        val spread = spread(samples(groups))
         return patterns.mapNotNull { pattern ->
             val ratios = ratios(pattern, groups)
             val (earlier, later) = ratios.partition { it.index < history.size }
@@ -108,28 +107,27 @@ object PatternRanker {
         }
     }
 
-    /** @return null if the pattern cannot be ranked yet. */
-    fun explain(history: List<Attempt>, pattern: Pattern): PatternDetail? {
-        val groups = groups(history)
-        val ratios = ratios(pattern, groups)
-        if (ratios.size < MIN_ATTEMPTS) return null
-        val sample = Sample(pattern, ratios)
-        val spread = spread(Pattern.all.map { Sample(it, ratios(it, groups)) })
-        return PatternDetail(
-            score = sample.toScore(),
-            cause = cause(sample, spread),
-            firstDigitMillis = sample.toScore().playerMillis * sample.firstDigitShare,
-            problems = sample.kept.groupBy { it.attempt.problem }
-                .map { (problem, asked) ->
-                    ProblemTime(
-                        problem = problem,
-                        usualMillis = exp(asked.map { it.logUsual }.average()),
-                        millis = asked.map { it.attempt.totalMillis }.average(),
-                    )
-                }
-                .sortedByDescending { it.millis },
-        )
+    /** Leaves out patterns that cannot be ranked yet. */
+    fun explain(history: List<Attempt>, patterns: List<Pattern>): List<PatternDetail> {
+        val samples = samples(groups(history))
+        val spread = spread(samples)
+        return samples.filter { it.pattern in patterns && it.attempts >= MIN_ATTEMPTS }.map { detail(it, spread) }
     }
+
+    private fun detail(sample: Sample, spread: Double) = PatternDetail(
+        score = sample.toScore(),
+        cause = cause(sample, spread),
+        firstDigitMillis = sample.toScore().playerMillis * sample.firstDigitShare,
+        problems = sample.kept.groupBy { it.attempt.problem }
+            .map { (problem, asked) ->
+                ProblemTime(
+                    problem = problem,
+                    usualMillis = exp(asked.map { it.logUsual }.average()),
+                    millis = asked.map { it.attempt.totalMillis }.average(),
+                )
+            }
+            .sortedByDescending { it.millis },
+    )
 
     private fun cause(sample: Sample, spread: Double): PatternCause? {
         fun millis(part: Sample) = sample.usualMillis * exp(part.mean * sample.shrinkage)
@@ -193,6 +191,8 @@ object PatternRanker {
         }
         .groupBy { SizeGroup.of(it.attempt.problem) }
 
+    private fun samples(groups: Map<SizeGroup, List<Timed>>) = Pattern.all.map { Sample(it, ratios(it, groups)) }
+
     private fun ratios(pattern: Pattern, groups: Map<SizeGroup, List<Timed>>): List<Ratio> =
         groups.filterKeys { it.operation == pattern.operation }.values
             .flatMap { ratios(pattern, it) }
@@ -204,7 +204,7 @@ object PatternRanker {
     private fun ratios(pattern: Pattern, group: List<Timed>): List<Ratio> {
         val (matching, others) = group.partition { pattern.matches(it.attempt.problem) }
         val reference = Reference.of(others) ?: return emptyList()
-        return matching.map { Ratio(it, reference.logUsualAt(it.index), reference.windowSize) }
+        return matching.takeLast(MAX_ATTEMPTS_USED).map { Ratio(it, reference.logUsualAt(it.index), reference.windowSize) }
     }
 
     private fun spread(samples: List<Sample>) =

@@ -64,10 +64,11 @@ fun CalibrationScreen(questionsLeft: Int, onStart: () -> Unit, onSkip: () -> Uni
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
                 Text(
-                    stringResource(
-                        if (isStarted) R.string.calibration_title_left else R.string.calibration_title,
-                        questionsLeft,
-                    ),
+                    if (isStarted) {
+                        pluralStringResource(R.plurals.calibration_title_left, questionsLeft, questionsLeft)
+                    } else {
+                        stringResource(R.string.calibration_title, questionsLeft)
+                    },
                     Modifier.semantics { heading() },
                     style = CarryType.headline.copy(lineHeight = 40.sp),
                 )

@@ -19,6 +19,7 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import dev.tranethan.carry.calibration.CalibrationScreen
+import dev.tranethan.carry.data.GameMode
 import dev.tranethan.carry.engine.Calibration
 import dev.tranethan.carry.engine.PatternReport
 import dev.tranethan.carry.home.HomeScreen
@@ -27,9 +28,11 @@ import dev.tranethan.carry.patterns.PatternDetailScreen
 import dev.tranethan.carry.patterns.PatternsScreen
 import dev.tranethan.carry.patterns.sampleDetail
 import dev.tranethan.carry.patterns.sampleReport
+import dev.tranethan.carry.results.Results
 import dev.tranethan.carry.results.ResultsScreen
 import dev.tranethan.carry.results.sampleTraining
 import dev.tranethan.carry.ui.theme.CarryTheme
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -91,6 +94,23 @@ class PatternScreensTest {
         assertButtonFits("Train again")
         rule.onNode(hasText("Dividing by 8") and hasText("4.0 s, no change")).performScrollTo().assertIsDisplayed()
         rule.onNodeWithText("152 ÷ 8 = 19").performScrollTo().assertIsDisplayed()
+    }
+
+    @Test
+    fun theButtonsAfterACalibrationAreTheSameHeight() {
+        val results = Results(emptyList(), previousBest = null, mode = GameMode.CALIBRATION)
+        rule.setContent {
+            CarryTheme { Box(Modifier.size(360.dp, 640.dp)) { ResultsScreen(results, onPlayAgain = {}, onDone = {}) } }
+        }
+        val done = rule.onNodeWithText("Done").getUnclippedBoundsInRoot()
+        val list = rule.onNodeWithText("See your list").getUnclippedBoundsInRoot()
+        assertEquals(done.bottom - done.top, list.bottom - list.top)
+    }
+
+    @Test
+    fun oneQuestionLeftIsNotPlural() {
+        rule.setContent { CarryTheme { CalibrationScreen(questionsLeft = 1, onStart = {}, onSkip = {}) } }
+        rule.onNodeWithText("1 more question to find what slows you down").assertIsDisplayed()
     }
 
     @Test

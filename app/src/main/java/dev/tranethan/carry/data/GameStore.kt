@@ -31,7 +31,10 @@ class GameStore(private val dao: GameDao) {
 
     suspend fun unfinishedGame(): Recording? = withContext(oneAtATime) { dao.unfinishedGame()?.let(::reopen) }
 
-    suspend fun continueGame(game: GameRecord): Recording = withContext(oneAtATime) { reopen(game) }
+    /** Null when the last calibration was finished, or there was none. */
+    suspend fun calibrationToContinue(): Recording? = withContext(oneAtATime) {
+        dao.lastCalibration()?.takeIf { it.state != GameState.COMPLETE }?.let(::reopen)
+    }
 
     /** Oldest first. */
     suspend fun allAttempts(): List<AttemptRecord> = withContext(oneAtATime) { dao.allAttempts() }

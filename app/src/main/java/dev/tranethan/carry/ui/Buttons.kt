@@ -8,6 +8,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import dev.tranethan.carry.ui.theme.CarryShapes
@@ -16,14 +17,14 @@ import dev.tranethan.carry.ui.theme.CarryType
 @Composable
 fun PrimaryButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
     Button(onClick, modifier.heightIn(min = 56.dp), shape = CarryShapes.key) {
-        Text(text, style = CarryType.button)
+        Text(text, textAlign = TextAlign.Center, style = CarryType.button)
     }
 }
 
 @Composable
 fun TextLink(text: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
     TextButton(onClick, modifier.heightIn(min = 48.dp), shape = CarryShapes.key) {
-        Text(text, style = CarryType.bodyStrong.copy(textDecoration = TextDecoration.Underline))
+        Text(text, textAlign = TextAlign.Center, style = CarryType.bodyStrong.copy(textDecoration = TextDecoration.Underline))
     }
 }
 
@@ -38,6 +39,6 @@ fun SecondaryButton(text: String, onClick: () -> Unit, modifier: Modifier = Modi
             contentColor = MaterialTheme.colorScheme.onSurface,
         ),
     ) {
-        Text(text, style = CarryType.button)
+        Text(text, textAlign = TextAlign.Center, style = CarryType.button)
     }
 }
