@@ -35,6 +35,7 @@ import dev.tranethan.carry.ui.theme.CarryType
 
 enum class Tab(@param:StringRes val label: Int) {
     PLAY(R.string.tab_play),
+    PATTERNS(R.string.tab_patterns),
     HISTORY(R.string.tab_history),
 }
 

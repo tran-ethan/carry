@@ -1,7 +1,10 @@
 package dev.tranethan.carry.results
 
+import dev.tranethan.carry.data.GameMode
 import dev.tranethan.carry.engine.Attempt
 import dev.tranethan.carry.engine.Operation
+import dev.tranethan.carry.engine.Pattern
+import dev.tranethan.carry.engine.PatternChange
 import dev.tranethan.carry.engine.Problem
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -31,6 +34,20 @@ class ResultsTest {
     fun `there is no average without answers`() {
         assertNull(Results(emptyList(), null).averageMillis)
         assertNull(Results(listOf(attempt(5, excluded = true)), null).averageMillis)
+    }
+
+    @Test
+    fun `the biggest gain is named, as it reads on screen`() {
+        fun change(factor: Int, before: Double, after: Double) =
+            PatternChange(Pattern.timesTwoDigits(factor), 4_000.0, before, after)
+        fun gain(vararg changes: PatternChange) =
+            Results(emptyList(), null, mode = GameMode.TRAINING, changes = changes.toList()).biggestGain
+        val small = change(7, 6_100.0, 5_800.0)
+        val big = change(8, 6_149.0, 5_151.0)
+        assertEquals(big, gain(small, big, change(9, 5_000.0, 5_000.0)))
+        assertEquals("6.1 s to 5.2 s", 900, big.gainMillis)
+        assertNull(gain(change(7, 5_000.0, 5_000.0), change(8, 5_000.0, 5_600.0)))
+        assertNull(gain())
     }
 
     @Test

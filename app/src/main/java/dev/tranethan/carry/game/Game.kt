@@ -1,44 +1,63 @@
 package dev.tranethan.carry.game
 
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import dev.tranethan.carry.engine.Attempt
 import dev.tranethan.carry.engine.Problem
+import dev.tranethan.carry.engine.Question
 
 /**
  * Times are measured in played time, which stands still while the game is paused.
  *
- * @param earlierPlayedMillis more than zero for a game the app closed in the middle of. It opens paused.
+ * @param durationMillis null for no time limit.
+ * @param length how many questions count towards the end, or null if only the time does.
+ * @param firstWasSeen true when the game continues with a question that was on screen before.
  * @param onProgress called after everything that should survive the app closing.
+ * @param nextQuestion is given the attempts so far, and returns null once the game is over.
  */
 class Game(
     private val clock: () -> Long,
-    private val durationMillis: Long = QUICK_PLAY_MILLIS,
+    private val durationMillis: Long? = QUICK_PLAY_MILLIS,
+    val length: Int? = null,
     earlierAttempts: List<Attempt> = emptyList(),
     earlierPlayedMillis: Long = 0,
+    startsPaused: Boolean = earlierPlayedMillis > 0,
+    firstWasSeen: Boolean = false,
     private val onProgress: (Game) -> Unit = {},
-    private val nextProblem: () -> Problem,
+    private val nextQuestion: (List<Attempt>) -> Question?,
 ) {
     enum class Phase { PLAYING, PAUSED, FINISHED }
 
-    var phase by mutableStateOf(if (earlierPlayedMillis > 0) Phase.PAUSED else Phase.PLAYING)
+    private val answered = earlierAttempts.toMutableList()
+    val attempts: List<Attempt> get() = answered
+
+    var phase by mutableStateOf(if (startsPaused) Phase.PAUSED else Phase.PLAYING)
         private set
-    var problem by mutableStateOf(nextProblem())
-        private set
+    private var question by mutableStateOf(checkNotNull(nextQuestion(answered)) { "The game is already over" })
+    val problem: Problem get() = question.problem
     var typed by mutableStateOf("")
         private set
     var score by mutableStateOf(earlierAttempts.size)
         private set
-    var remainingMillis by mutableLongStateOf(durationMillis - earlierPlayedMillis)
+    var playedMillis by mutableLongStateOf(earlierPlayedMillis)
         private set
 
-    val fractionLeft get() = remainingMillis.toFloat() / durationMillis
-    val playedMillis get() = durationMillis - remainingMillis
+    /** Questions that still count towards [length]. An interrupted question is replaced, so it does not. */
+    var questionsLeft by mutableIntStateOf(length?.minus(answered.count { !it.excluded }) ?: 0)
+        private set
 
-    private val answered = earlierAttempts.toMutableList()
-    val attempts: List<Attempt> get() = answered
+    val remainingMillis get() = if (durationMillis == null) 0 else durationMillis - playedMillis
+
+    /** How full the bar is: the time left, or the questions answered. */
+    val fraction
+        get() = when {
+            length != null -> 1 - questionsLeft.toFloat() / length
+            durationMillis != null -> remainingMillis.toFloat() / durationMillis
+            else -> 0f
+        }
 
     private var playedBeforeResume = earlierPlayedMillis
     private var resumedAt: Long? = null
@@ -47,7 +66,7 @@ class Game(
     private var firstDigitAt: Long? = null
     private var corrections = 0
     private var correcting = false
-    private var excluded = false
+    private var excluded = firstWasSeen
 
     // Called once the first question is on screen, so opening the game is not timed as thinking.
     fun start() {
@@ -68,8 +87,10 @@ class Game(
             totalMillis = now - askedAt,
             corrections = corrections,
             excluded = excluded,
+            representative = question.target == null,
         )
         score++
+        if (length != null && !excluded) questionsLeft--
         ask(now)
         onProgress(this)
     }
@@ -97,13 +118,14 @@ class Game(
     }
 
     private fun ask(now: Long) {
-        problem = nextProblem()
         typed = ""
         askedAt = now
         firstDigitAt = null
         corrections = 0
         correcting = false
         excluded = false
+        val next = nextQuestion(answered)
+        if (next == null) phase = Phase.FINISHED else question = next
     }
 
     // Deleting three digits in a row to fix one mistake counts as one correction.
@@ -119,8 +141,8 @@ class Game(
     // Checked on every key press too, so an answer typed between ticks cannot score after time is up.
     private fun isRunning(): Boolean {
         if (phase != Phase.PLAYING) return false
-        remainingMillis = (durationMillis - played()).coerceAtLeast(0)
-        if (remainingMillis == 0L) {
+        playedMillis = played().coerceAtMost(durationMillis ?: Long.MAX_VALUE)
+        if (playedMillis == durationMillis) {
             phase = Phase.FINISHED
             onProgress(this)
         }

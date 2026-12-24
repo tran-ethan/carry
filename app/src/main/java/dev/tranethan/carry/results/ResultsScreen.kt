@@ -1,23 +1,12 @@
 package dev.tranethan.carry.results
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.WindowInsetsSides
-import androidx.compose.foundation.layout.add
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawing
-import androidx.compose.foundation.layout.union
-import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -31,68 +20,117 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.tranethan.carry.R
+import dev.tranethan.carry.data.GameMode
 import dev.tranethan.carry.engine.Attempt
 import dev.tranethan.carry.engine.Operation
+import dev.tranethan.carry.engine.Pattern
+import dev.tranethan.carry.engine.PatternChange
 import dev.tranethan.carry.engine.Problem
 import dev.tranethan.carry.ui.PrimaryButton
+import dev.tranethan.carry.ui.RodRow
+import dev.tranethan.carry.ui.RodTimes
 import dev.tranethan.carry.ui.SecondaryButton
+import dev.tranethan.carry.ui.SheetPage
+import dev.tranethan.carry.ui.longestMillis
 import dev.tranethan.carry.ui.secondsText
-import dev.tranethan.carry.ui.theme.CarryShapes
 import dev.tranethan.carry.ui.theme.CarryTheme
 import dev.tranethan.carry.ui.theme.CarryType
+import dev.tranethan.carry.ui.toTenths
 
 @Composable
 fun ResultsScreen(results: Results, onPlayAgain: () -> Unit, onDone: () -> Unit) {
     BackHandler(onBack = onDone)
-    val insets = WindowInsets.safeDrawing
-    Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
-        Column(
-            Modifier
-                .windowInsetsPadding(
-                    insets.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)
-                        .add(WindowInsets(top = 8.dp))
-                        .union(WindowInsets(top = 60.dp)),
-                )
-                .padding(start = 20.dp, end = 20.dp, bottom = 28.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            Text(
-                stringResource(if (results.isBest) R.string.best_yet else R.string.times_up),
-                Modifier.semantics { heading() },
-                style = CarryType.headline,
-            )
-            results.previousBest?.let { best ->
+    SheetPage(
+        topMargin = 60.dp,
+        bottomMargin = 28.dp,
+        top = {
+            Column(
+                Modifier.padding(start = 20.dp, end = 20.dp, bottom = 28.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
                 Text(
-                    stringResource(if (results.isBest) R.string.up_from else R.string.your_best, best),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    title(results),
+                    Modifier.semantics { heading() },
+                    style = CarryType.headline.copy(lineHeight = 40.sp),
                 )
-            }
-            if (!results.isSaved) Text(stringResource(R.string.not_saved))
-        }
-        Column(
-            Modifier
-                .weight(1f)
-                .fillMaxWidth()
-                .background(MaterialTheme.colorScheme.surface, CarryShapes.sheet)
-                .windowInsetsPadding(
-                    insets.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal)
-                        .add(WindowInsets(bottom = 8.dp))
-                        .union(WindowInsets(bottom = 28.dp)),
-                )
-                .padding(start = 20.dp, top = 20.dp, end = 20.dp),
-        ) {
-            Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
-                Row(horizontalArrangement = Arrangement.spacedBy(32.dp)) {
-                    Figure(results.score.toString(), stringResource(R.string.solved))
-                    results.averageMillis?.let { Figure(secondsText(it), stringResource(R.string.on_average)) }
+                results.previousBest?.let { best ->
+                    Text(
+                        stringResource(if (results.isBest) R.string.up_from else R.string.your_best, best),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
                 }
-                if (results.slowest.isNotEmpty()) Slowest(results.slowest)
+                if (!results.isSaved) Text(stringResource(R.string.not_saved))
+                if (results.changes.isNotEmpty()) Changes(results.changes, anyFaster = results.biggestGain != null)
             }
-            Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        },
+        sheet = {
+            Row(horizontalArrangement = Arrangement.spacedBy(32.dp)) {
+                Figure(results.score.toString(), stringResource(R.string.solved))
+                results.averageMillis?.let { Figure(secondsText(it), stringResource(R.string.on_average)) }
+            }
+            if (results.slowest.isNotEmpty()) Slowest(results.slowest)
+        },
+        buttons = {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 SecondaryButton(stringResource(R.string.done), onDone, Modifier.weight(1f))
-                PrimaryButton(stringResource(R.string.play_again), onPlayAgain, Modifier.weight(2f))
+                PrimaryButton(
+                    stringResource(
+                        when (results.mode) {
+                            GameMode.QUICK_PLAY -> R.string.play_again
+                            GameMode.TRAINING -> R.string.train_again
+                            GameMode.CALIBRATION -> R.string.see_what_slows_you
+                        },
+                    ),
+                    onPlayAgain,
+                    Modifier.weight(2f),
+                )
             }
+        },
+    )
+}
+
+@Composable
+private fun title(results: Results): String {
+    val gain = results.biggestGain
+    return when {
+        gain != null -> stringResource(
+            R.string.faster_at,
+            secondsText(gain.gainMillis),
+            gain.pattern.name.replaceFirstChar { it.lowercase() },
+        )
+        results.mode == GameMode.TRAINING -> stringResource(R.string.training_done)
+        results.mode == GameMode.CALIBRATION -> stringResource(R.string.list_ready)
+        results.isBest -> stringResource(R.string.best_yet)
+        else -> stringResource(R.string.times_up)
+    }
+}
+
+@Composable
+private fun Changes(changes: List<PatternChange>, anyFaster: Boolean) {
+    val rods = changes.map { RodTimes(it.usualMillis, it.afterMillis, it.beforeMillis) }
+    val longest = rods.longestMillis()
+    Column(Modifier.padding(top = 20.dp), verticalArrangement = Arrangement.spacedBy(18.dp)) {
+        changes.forEachIndexed { index, change ->
+            val after = secondsText(toTenths(change.afterMillis))
+            val isFaster = change.gainMillis > 0
+            RodRow(
+                label = change.pattern.name,
+                figure = if (change.gainMillis == 0L) {
+                    stringResource(R.string.no_change, after)
+                } else {
+                    stringResource(R.string.before_to_after, secondsText(toTenths(change.beforeMillis)), after)
+                },
+                times = rods[index],
+                longestMillis = longest,
+                rodHeight = 28.dp,
+                figureColor = if (isFaster) CarryTheme.colors.gain else MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
+        Text(
+            stringResource(if (anyFaster) R.string.outline_legend else R.string.mixed_into_next),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            style = CarryType.small,
+        )
     }
 }
 
@@ -139,14 +177,32 @@ private fun Slowest(attempts: List<Attempt>) {
     }
 }
 
+private val sampleAttempts = listOf(
+    Attempt(Problem(7, Operation.MULTIPLICATION, 68), 5_000, 7_400),
+    Attempt(Problem(143, Operation.SUBTRACTION, 76), 4_000, 6_000),
+    Attempt(Problem(152, Operation.DIVISION, 8), 4_000, 5_600),
+    Attempt(Problem(12, Operation.ADDITION, 30), 1_000, 1_500),
+)
+
+internal val sampleTraining = Results(
+    sampleAttempts,
+    previousBest = null,
+    mode = GameMode.TRAINING,
+    changes = listOf(
+        PatternChange(Pattern.timesTwoDigits(7), 4_100.0, 6_100.0, 5_200.0),
+        PatternChange(Pattern.subtractingWithBorrow, 3_200.0, 4_300.0, 3_900.0),
+        PatternChange(Pattern.dividingBy(8), 3_300.0, 4_000.0, 4_000.0),
+    ),
+)
+
 @Preview(widthDp = 412, heightDp = 915)
 @Composable
 private fun ResultsScreenPreview() {
-    val attempts = listOf(
-        Attempt(Problem(7, Operation.MULTIPLICATION, 68), 5_000, 7_400),
-        Attempt(Problem(143, Operation.SUBTRACTION, 76), 4_000, 6_000),
-        Attempt(Problem(152, Operation.DIVISION, 8), 4_000, 5_600),
-        Attempt(Problem(12, Operation.ADDITION, 30), 1_000, 1_500),
-    )
-    CarryTheme { ResultsScreen(Results(attempts, previousBest = 3), onPlayAgain = {}, onDone = {}) }
+    CarryTheme { ResultsScreen(Results(sampleAttempts, previousBest = 3), onPlayAgain = {}, onDone = {}) }
+}
+
+@Preview(widthDp = 412, heightDp = 915)
+@Composable
+private fun TrainingResultsPreview() {
+    CarryTheme { ResultsScreen(sampleTraining, onPlayAgain = {}, onDone = {}) }
 }

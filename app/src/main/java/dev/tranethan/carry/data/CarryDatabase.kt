@@ -13,14 +13,18 @@ import androidx.room.Transaction
 import androidx.room.Update
 import dev.tranethan.carry.engine.Attempt
 import dev.tranethan.carry.engine.Operation
+import dev.tranethan.carry.engine.Pattern
 import dev.tranethan.carry.engine.Problem
 import kotlinx.coroutines.flow.Flow
 
-enum class GameMode { QUICK_PLAY }
+enum class GameMode { QUICK_PLAY, TRAINING, CALIBRATION }
 
 enum class GameState { UNFINISHED, COMPLETE, ENDED_EARLY }
 
-/** @property settings null for Quick play, which has none. */
+/**
+ * @property settings the ids of the patterns mixed into the game, if any. For calibration, its seed.
+ * @property durationMillis 0 for calibration, which has no time limit.
+ */
 @Entity(tableName = "game")
 data class GameRecord(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
@@ -31,7 +35,12 @@ data class GameRecord(
     val playedMillis: Long = 0,
     val score: Int = 0,
     val state: GameState = GameState.UNFINISHED,
-)
+) {
+    val patterns: List<Pattern>
+        get() = if (mode == GameMode.CALIBRATION) emptyList() else settings.orEmpty().split(",").mapNotNull(Pattern::byId)
+}
+
+fun List<Pattern>.toSettings(): String? = if (isEmpty()) null else joinToString(",") { it.id }
 
 @Entity(
     tableName = "attempt",
@@ -88,6 +97,9 @@ interface GameDao {
 
     @Query("SELECT * FROM attempt WHERE gameId = :gameId ORDER BY id")
     fun attempts(gameId: Long): List<AttemptRecord>
+
+    @Query("SELECT * FROM attempt ORDER BY id")
+    fun allAttempts(): List<AttemptRecord>
 
     @Query(
         "SELECT MAX(score) FROM game " +

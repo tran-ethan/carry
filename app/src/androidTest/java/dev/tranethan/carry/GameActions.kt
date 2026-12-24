@@ -6,6 +6,7 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.ComposeTestRule
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import dev.tranethan.carry.engine.Operation
 import dev.tranethan.carry.engine.Problem
@@ -15,6 +16,8 @@ private val questionPattern = Regex("""(\d+) ([+−×÷]) (\d+)""")
 val question = SemanticsMatcher("shows a question") { node ->
     node.config.getOrNull(SemanticsProperties.Text).orEmpty().any { questionPattern.matches(it.text) }
 }
+
+fun ComposeTestRule.skipCalibration() = onNodeWithText("Skip and just play").performClick()
 
 fun ComposeTestRule.key(label: String) = onNode(hasText(label) and hasClickAction())
 

@@ -1,7 +1,9 @@
 package dev.tranethan.carry
 
+import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.down
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -15,6 +17,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 
+@OptIn(ExperimentalTestApi::class)
 @RunWith(AndroidJUnit4::class)
 class GameFlowTest {
     @get:Rule(order = 0)
@@ -24,7 +27,11 @@ class GameFlowTest {
     val rule = createAndroidComposeRule<MainActivity>()
 
     @Before
-    fun startQuickPlay() = rule.onNodeWithText("Quick play").performClick().let {}
+    fun startQuickPlay() {
+        rule.waitUntilAtLeastOneExists(hasText("Skip and just play"), 10_000)
+        rule.skipCalibration()
+        rule.onNodeWithText("Quick play").performClick()
+    }
 
     @Test
     fun solvingQuestionsRaisesTheScore() {

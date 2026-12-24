@@ -2,6 +2,7 @@ package dev.tranethan.carry.data
 
 import android.database.sqlite.SQLiteException
 import dev.tranethan.carry.engine.Attempt
+import dev.tranethan.carry.engine.Pattern
 import dev.tranethan.carry.game.Game
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -18,21 +19,32 @@ class GameStore(private val dao: GameDao) {
     /** Newest first, without a game still being played. */
     val endedGames: Flow<List<GameRecord>> = dao.endedGames()
 
-    fun begin(mode: GameMode, durationMillis: Long) = Recording(
-        GameRecord(mode = mode, startedAt = System.currentTimeMillis(), durationMillis = durationMillis),
+    fun begin(mode: GameMode, durationMillis: Long, settings: String? = null) = Recording(
+        GameRecord(
+            mode = mode,
+            settings = settings,
+            startedAt = System.currentTimeMillis(),
+            durationMillis = durationMillis,
+        ),
         emptyList(),
     )
 
-    suspend fun unfinishedGame(): Recording? = withContext(oneAtATime) {
-        dao.unfinishedGame()?.let { game ->
-            Recording(game, dao.attempts(game.id).map { it.toAttempt() })
-        }
-    }
+    suspend fun unfinishedGame(): Recording? = withContext(oneAtATime) { dao.unfinishedGame()?.let(::reopen) }
+
+    suspend fun continueGame(game: GameRecord): Recording = withContext(oneAtATime) { reopen(game) }
+
+    /** Oldest first. */
+    suspend fun allAttempts(): List<AttemptRecord> = withContext(oneAtATime) { dao.allAttempts() }
+
+    private fun reopen(game: GameRecord) = Recording(game, dao.attempts(game.id).map { it.toAttempt() })
 
     inner class Recording internal constructor(
         private var record: GameRecord,
         val earlierAttempts: List<Attempt>,
     ) {
+        val mode = record.mode
+        val settings = record.settings
+        val patterns = record.patterns
         val durationMillis = record.durationMillis
         val earlierPlayedMillis = record.playedMillis
         private var handedOver = earlierAttempts.size
@@ -67,6 +79,11 @@ class GameStore(private val dao: GameDao) {
 
         suspend fun isSaved(): Boolean = withContext(oneAtATime) { lastSaveWorked }
 
+        /** Every attempt from other games, oldest first. */
+        suspend fun history(): List<Attempt> = withContext(oneAtATime) {
+            dao.allAttempts().filter { it.gameId != record.id }.map { it.toAttempt() }
+        }
+
         suspend fun previousBest(): Int? = withContext(oneAtATime) { dao.bestQuickPlayScore(exceptId = record.id) }
     }
 }
@@ -74,3 +91,15 @@ class GameStore(private val dao: GameDao) {
 /** Oldest first. A game ended early would look like a bad score. */
 fun List<GameRecord>.quickPlayScores(): List<Int> =
     filter { it.mode == GameMode.QUICK_PLAY && it.state == GameState.COMPLETE }.map { it.score }.asReversed()
+
+private const val GAMES_THAT_CHECK = 3
+
+/**
+ * The patterns trained last, until enough Quick play games have checked that the improvement lasts.
+ * Expects the newest game first.
+ */
+fun List<GameRecord>.patternsToCheck(): List<Pattern> {
+    val sinceTraining = takeWhile { it.mode != GameMode.TRAINING }
+    if (sinceTraining.count { it.mode == GameMode.QUICK_PLAY } >= GAMES_THAT_CHECK) return emptyList()
+    return getOrNull(sinceTraining.size)?.patterns.orEmpty()
+}

@@ -2,7 +2,9 @@ package dev.tranethan.carry.game
 
 import dev.tranethan.carry.engine.Attempt
 import dev.tranethan.carry.engine.Operation
+import dev.tranethan.carry.engine.Pattern
 import dev.tranethan.carry.engine.Problem
+import dev.tranethan.carry.engine.Question
 import dev.tranethan.carry.game.Game.Phase
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -14,7 +16,7 @@ class GameTest {
     private val second = Problem(48, Operation.ADDITION, 37)
     private var now = 5_000L
     private val problems = generateSequence(0) { it + 1 }.map { if (it % 2 == 0) first else second }.iterator()
-    private val game = Game(clock = { now }, durationMillis = 120_000) { problems.next() }.apply { start() }
+    private val game = Game(clock = { now }, durationMillis = 120_000) { Question(problems.next()) }.apply { start() }
 
     private fun type(digits: String, millisEach: Long = 0) = digits.forEach {
         now += millisEach
@@ -89,7 +91,7 @@ class GameTest {
 
     @Test
     fun `the clock waits until the first question is on screen`() {
-        val game = Game(clock = { now }) { first }
+        val game = Game(clock = { now }) { Question(first) }
         now += 300
         game.tick()
         assertEquals(Game.QUICK_PLAY_MILLIS, game.remainingMillis)
@@ -103,7 +105,7 @@ class GameTest {
 
     @Test
     fun `leaving before the first question appears does not start the clock`() {
-        val game = Game(clock = { now }) { first }
+        val game = Game(clock = { now }) { Question(first) }
         game.pause()
         game.start()
         now += 5_000
@@ -156,7 +158,7 @@ class GameTest {
         val game = Game(
             clock = { now },
             onProgress = { reports += "${it.phase} ${it.score} ${it.playedMillis}" },
-        ) { first }
+        ) { Question(first) }
         game.start()
         now += 3_000
         "602".forEach { game.digit(it.digitToInt()) }
@@ -178,7 +180,7 @@ class GameTest {
             clock = { now },
             earlierAttempts = listOf(earlier),
             earlierPlayedMillis = 30_000,
-        ) { first }
+        ) { Question(first) }
         game.start()
         now += 600_000
         game.tick()
@@ -191,6 +193,61 @@ class GameTest {
         "602".forEach { game.digit(it.digitToInt()) }
         assertEquals(listOf(earlier, Attempt(first, 2_000, 2_000)), game.attempts)
         assertEquals(88_000, game.remainingMillis)
+    }
+
+    @Test
+    fun `a question picked to match a pattern is marked as such`() {
+        val questions = listOf(Question(first, Pattern.timesTwoDigits(7)), Question(second), Question(first)).iterator()
+        val game = Game(clock = { now }) { questions.next() }
+        game.start()
+        "60285".forEach { game.digit(it.digitToInt()) }
+        assertEquals(listOf(false, true), game.attempts.map { it.representative })
+    }
+
+    @Test
+    fun `a game with a length has no time limit and replaces interrupted questions`() {
+        val phases = mutableListOf<Phase>()
+        val game = Game(
+            clock = { now },
+            durationMillis = null,
+            length = 2,
+            onProgress = { phases += it.phase },
+        ) { attempts -> Question(first).takeIf { attempts.count { !it.excluded } < 2 } }
+        fun answer() = "602".forEach { game.digit(it.digitToInt()) }
+        game.start()
+        now += 3_600_000
+        answer()
+        assertEquals(1, game.questionsLeft)
+        assertEquals(0.5f, game.fraction, 0.001f)
+        game.pause()
+        game.resume()
+        answer()
+        assertEquals(1, game.questionsLeft)
+        assertEquals(Phase.PLAYING, game.phase)
+        answer()
+        assertEquals(0, game.questionsLeft)
+        assertEquals(Phase.FINISHED, game.phase)
+        assertEquals(3, game.score)
+        assertEquals(listOf(Phase.PLAYING, Phase.PAUSED, Phase.PLAYING, Phase.FINISHED), phases)
+    }
+
+    @Test
+    fun `a question seen before the player left does not count towards the statistics`() {
+        val earlier = Attempt(second, firstDigitMillis = 500, totalMillis = 1_000)
+        val game = Game(
+            clock = { now },
+            durationMillis = null,
+            length = 5,
+            earlierAttempts = listOf(earlier),
+            earlierPlayedMillis = 1_000,
+            startsPaused = false,
+            firstWasSeen = true,
+        ) { Question(first) }
+        assertEquals(Phase.PLAYING, game.phase)
+        game.start()
+        repeat(2) { "602".forEach { game.digit(it.digitToInt()) } }
+        assertEquals(listOf(false, true, false), game.attempts.map { it.excluded })
+        assertEquals(3, game.questionsLeft)
     }
 
     @Test

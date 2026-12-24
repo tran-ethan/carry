@@ -7,6 +7,7 @@ import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.unit.sp
 import dev.tranethan.carry.R
@@ -42,7 +43,7 @@ object CarryType {
     val bodyStrong = style(16, 24, FontWeight.Bold)
     val small = style(14, 20, FontWeight.Normal)
 
-    val headline = style(36, 38, FontWeight.Bold)
+    val headline = style(36, 38, FontWeight.Bold).copy(lineBreak = LineBreak.Heading)
     val button = style(18, 24, FontWeight.Bold)
 }
 

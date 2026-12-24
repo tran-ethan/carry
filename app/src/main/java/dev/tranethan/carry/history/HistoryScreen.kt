@@ -124,16 +124,16 @@ private fun GameRow(game: GameRecord) {
     ) {
         Column(Modifier.weight(1f)) {
             Text(
-                when (game.mode) {
-                    GameMode.QUICK_PLAY -> stringResource(R.string.quick_play)
-                },
+                stringResource(
+                    when (game.mode) {
+                        GameMode.QUICK_PLAY -> R.string.quick_play
+                        GameMode.TRAINING -> R.string.training
+                        GameMode.CALIBRATION -> R.string.calibration
+                    },
+                ),
             )
             Text(
-                if (game.state == GameState.ENDED_EARLY) {
-                    stringResource(R.string.ended_early, clockText(game.playedMillis / 1000))
-                } else {
-                    stringResource(R.string.quick_play_summary)
-                },
+                summary(game),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 style = CarryType.small,
             )
@@ -142,6 +142,20 @@ private fun GameRow(game: GameRecord) {
             game.score.toString(),
             style = CarryType.heading.copy(fontSize = 24.sp, lineHeight = 32.sp),
         )
+    }
+}
+
+@Composable
+private fun summary(game: GameRecord): String {
+    val endedEarly = game.state == GameState.ENDED_EARLY
+    val patterns = game.patterns
+    return when {
+        game.mode == GameMode.CALIBRATION ->
+            stringResource(if (endedEarly) R.string.not_finished_yet else R.string.every_kind_of_sum)
+        endedEarly -> stringResource(R.string.ended_early, clockText(game.playedMillis / 1000))
+        game.mode == GameMode.QUICK_PLAY || patterns.isEmpty() -> stringResource(R.string.quick_play_summary)
+        patterns.size == 1 -> patterns.single().name
+        else -> stringResource(R.string.pattern_and_more, patterns.first().name, patterns.size - 1)
     }
 }
 

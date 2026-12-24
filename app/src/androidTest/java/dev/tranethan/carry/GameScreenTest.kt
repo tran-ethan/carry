@@ -26,6 +26,7 @@ import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import dev.tranethan.carry.engine.Operation
 import dev.tranethan.carry.engine.Problem
+import dev.tranethan.carry.engine.Question
 import dev.tranethan.carry.game.ANSWER_BOX_TAG
 import dev.tranethan.carry.game.Game
 import dev.tranethan.carry.game.GameScreen
@@ -44,7 +45,7 @@ class GameScreenTest {
 
     @Test
     fun aSecondThumbCountsBeforeTheFirstLifts() {
-        val game = Game(clock = { 0 }) { Problem(7, Operation.MULTIPLICATION, 86) }
+        val game = Game(clock = { 0 }) { Question(Problem(7, Operation.MULTIPLICATION, 86)) }
         rule.setContent {
             CarryTheme { GameScreen(game, onPause = {}, onResume = {}, onLeave = {}) }
         }
@@ -63,7 +64,7 @@ class GameScreenTest {
 
     @Test
     fun aTapBetweenTwoKeysCounts() {
-        val game = Game(clock = { 0 }) { Problem(7, Operation.MULTIPLICATION, 86) }
+        val game = Game(clock = { 0 }) { Question(Problem(7, Operation.MULTIPLICATION, 86)) }
         rule.setContent {
             CarryTheme { GameScreen(game, onPause = {}, onResume = {}, onLeave = {}) }
         }
@@ -81,7 +82,7 @@ class GameScreenTest {
 
     @Test
     fun everyButtonFitsASmallScreenWithLargeTextWhilePaused() {
-        val game = Game(clock = { 0 }) { Problem(7, Operation.MULTIPLICATION, 86) }
+        val game = Game(clock = { 0 }) { Question(Problem(7, Operation.MULTIPLICATION, 86)) }
         rule.setContent {
             CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, fontScale = 2f)) {
                 CarryTheme {
@@ -99,7 +100,7 @@ class GameScreenTest {
 
     @Test
     fun theLongestQuestionFitsASmallScreenWithLargeText() {
-        val game = Game(clock = { 0 }) { Problem(1200, Operation.DIVISION, 12) }
+        val game = Game(clock = { 0 }) { Question(Problem(1200, Operation.DIVISION, 12)) }
         rule.setContent {
             CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, fontScale = 2f)) {
                 CarryTheme {
@@ -123,7 +124,7 @@ class GameScreenTest {
     @Test
     fun whenTimeRunsOutTheQuestionIsHidden() {
         var now = 0L
-        val game = Game(clock = { now }) { Problem(7, Operation.MULTIPLICATION, 86) }
+        val game = Game(clock = { now }) { Question(Problem(7, Operation.MULTIPLICATION, 86)) }
         rule.setContent {
             CarryTheme { GameScreen(game, onPause = {}, onResume = {}, onLeave = {}) }
         }

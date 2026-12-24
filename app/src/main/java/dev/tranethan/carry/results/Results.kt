@@ -1,9 +1,24 @@
 package dev.tranethan.carry.results
 
+import dev.tranethan.carry.data.GameMode
 import dev.tranethan.carry.engine.Attempt
+import dev.tranethan.carry.engine.Pattern
+import dev.tranethan.carry.engine.PatternChange
+import dev.tranethan.carry.ui.toTenths
 
-/** @property previousBest null when this was the first complete game. */
-class Results(attempts: List<Attempt>, val previousBest: Int?, val isSaved: Boolean = true) {
+/**
+ * @property previousBest null when this was the first complete game, or not Quick play.
+ * @property trained the patterns the player picked, empty unless this was training.
+ * @property changes one for each trained pattern that came up.
+ */
+class Results(
+    attempts: List<Attempt>,
+    val previousBest: Int?,
+    val isSaved: Boolean = true,
+    val mode: GameMode = GameMode.QUICK_PLAY,
+    val trained: List<Pattern> = emptyList(),
+    val changes: List<PatternChange> = emptyList(),
+) {
     private val timed = attempts.filter { !it.excluded }
 
     val score = attempts.size
@@ -11,7 +26,12 @@ class Results(attempts: List<Attempt>, val previousBest: Int?, val isSaved: Bool
     val slowest: List<Attempt> = timed.sortedByDescending { it.totalMillis }.take(SLOWEST_SHOWN)
     val isBest = previousBest != null && score > previousBest
 
+    /** Null when no pattern got faster. */
+    val biggestGain: PatternChange? = changes.maxByOrNull { it.gainMillis }?.takeIf { it.gainMillis > 0 }
+
     private companion object {
         const val SLOWEST_SHOWN = 3
     }
 }
+
+val PatternChange.gainMillis: Long get() = toTenths(beforeMillis) - toTenths(afterMillis)

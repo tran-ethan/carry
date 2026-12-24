@@ -21,6 +21,7 @@ import dev.tranethan.carry.data.GameStore
 import dev.tranethan.carry.engine.Attempt
 import dev.tranethan.carry.engine.Operation
 import dev.tranethan.carry.engine.Problem
+import dev.tranethan.carry.engine.Question
 import dev.tranethan.carry.game.Game
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -67,7 +68,8 @@ class SavingTest {
     @Test
     fun aGameContinuesAfterTheAppCloses() {
         openApp()
-        waitFor("Quick play")
+        waitFor("Skip and just play")
+        rule.skipCalibration()
         rule.onNodeWithText("Quick play").performClick()
         val solved = List(3) { rule.solve() }
         closeApp()
@@ -130,7 +132,8 @@ class SavingTest {
     @Test
     fun aGameWithoutAnswersIsNotKept() {
         openApp()
-        waitFor("Quick play")
+        waitFor("Skip and just play")
+        rule.skipCalibration()
         rule.onNodeWithText("Quick play").performClick()
         rule.onNodeWithContentDescription("End game").performClick()
         rule.onNodeWithText("History").performClick()
@@ -153,7 +156,7 @@ class SavingTest {
             isFull = full
             recording.save(
                 Game(clock = { 0 }, earlierAttempts = attempts.take(answers), earlierPlayedMillis = 1_000L * answers) {
-                    attempt.problem
+                    Question(attempt.problem)
                 },
             )
             return runBlocking { recording.isSaved() }
@@ -187,7 +190,7 @@ class SavingTest {
                     clock = { 0 },
                     earlierAttempts = attempts.take(index + 1),
                     earlierPlayedMillis = 1_000L * (index + 1),
-                ) { attempt.problem },
+                ) { Question(attempt.problem) },
             )
         }
         val saved = runBlocking { database.store.unfinishedGame()!! }

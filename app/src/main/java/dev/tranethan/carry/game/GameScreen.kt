@@ -52,6 +52,7 @@ import androidx.compose.ui.unit.sp
 import dev.tranethan.carry.R
 import dev.tranethan.carry.engine.Operation
 import dev.tranethan.carry.engine.Problem
+import dev.tranethan.carry.engine.Question
 import dev.tranethan.carry.ui.LimitFontScale
 import dev.tranethan.carry.ui.PrimaryButton
 import dev.tranethan.carry.ui.clockText
@@ -97,7 +98,7 @@ fun GameScreen(
         LimitFontScale(1.3f) {
             Column(Modifier.widthIn(max = 480.dp).fillMaxSize()) {
                 Header(game.score, onLeave)
-                TimerBar(game)
+                if (game.length == null) TimeLeft(game) else QuestionsLeft(game)
                 Column(
                     Modifier.weight(1f).fillMaxWidth().padding(horizontal = 20.dp),
                     verticalArrangement = Arrangement.spacedBy(20.dp, Alignment.CenterVertically),
@@ -114,7 +115,9 @@ fun GameScreen(
                             PrimaryButton(stringResource(R.string.keep_going), onResume, Modifier.width(240.dp))
                         }
 
-                        Game.Phase.FINISHED -> StoppedTitle(stringResource(R.string.times_up))
+                        Game.Phase.FINISHED -> StoppedTitle(
+                            stringResource(if (game.length == null) R.string.times_up else R.string.all_done),
+                        )
                     }
                 }
                 Keypad(
@@ -163,10 +166,20 @@ private fun Header(score: Int, onLeave: () -> Unit) {
 }
 
 @Composable
-private fun TimerBar(game: Game) {
+private fun TimeLeft(game: Game) {
     val secondsLeft by remember(game) { derivedStateOf { (game.remainingMillis + 999) / 1000 } }
     val clock = clockText(secondsLeft)
-    val timeLeft = stringResource(R.string.time_left, clock)
+    ProgressBar(game, clock, spoken = stringResource(R.string.time_left, clock))
+}
+
+@Composable
+private fun QuestionsLeft(game: Game) {
+    val text = stringResource(R.string.questions_left, game.questionsLeft)
+    ProgressBar(game, text, spoken = text)
+}
+
+@Composable
+private fun ProgressBar(game: Game, text: String, spoken: String) {
     val fill = MaterialTheme.colorScheme.onBackground
 
     Row(
@@ -183,14 +196,14 @@ private fun TimerBar(game: Game) {
                 .drawBehind {
                     drawRoundRect(
                         fill,
-                        size = Size(size.width * game.fractionLeft, size.height),
+                        size = Size(size.width * game.fraction, size.height),
                         cornerRadius = CornerRadius(3.dp.toPx()),
                     )
                 },
         )
         Text(
-            clock,
-            Modifier.widthIn(min = 44.dp).semantics { contentDescription = timeLeft },
+            text,
+            Modifier.widthIn(min = 44.dp).semantics { contentDescription = spoken },
             style = CarryType.bodyStrong,
             textAlign = TextAlign.End,
         )
@@ -236,7 +249,7 @@ private fun StoppedTitle(title: String) {
 private fun GameScreenPreview() {
     CarryTheme {
         GameScreen(
-            game = Game(clock = { 0 }) { Problem(7, Operation.MULTIPLICATION, 86) },
+            game = Game(clock = { 0 }) { Question(Problem(7, Operation.MULTIPLICATION, 86)) },
             onPause = {},
             onResume = {},
             onLeave = {},
