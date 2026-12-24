@@ -10,6 +10,7 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertHeightIsEqualTo
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
@@ -59,6 +60,45 @@ class GameScreenTest {
             up(1)
         }
         assertEquals("133", game.typed)
+    }
+
+    @Test
+    fun aTapBetweenTwoKeysCounts() {
+        val game = Game(clock = { 0 }) { Problem(7, Operation.MULTIPLICATION, 86) }
+        rule.setContent {
+            CarryTheme { GameScreen(game, onPause = {}, onResume = {}, onPlayAgain = {}, onLeave = {}) }
+        }
+        val five = rule.onNodeWithText("5").fetchSemanticsNode().boundsInRoot
+        val six = rule.onNodeWithText("6").fetchSemanticsNode().boundsInRoot
+        val eight = rule.onNodeWithText("8").fetchSemanticsNode().boundsInRoot
+        rule.onRoot().performTouchInput {
+            click(Offset(five.right + 2, five.center.y))
+            click(Offset(six.left - 2, six.center.y))
+            click(Offset(five.center.x, five.bottom + 2))
+            click(Offset(eight.center.x, eight.top - 2))
+        }
+        assertEquals("5658", game.typed)
+    }
+
+    @Test
+    fun everyButtonFitsASmallScreenWithLargeTextWhenTimeIsUp() {
+        var now = 0L
+        val game = Game(clock = { now }) { Problem(7, Operation.MULTIPLICATION, 86) }
+        rule.setContent {
+            CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, fontScale = 2f)) {
+                CarryTheme {
+                    Box(Modifier.size(360.dp, 640.dp)) {
+                        GameScreen(game, onPause = {}, onResume = {}, onPlayAgain = {}, onLeave = {})
+                    }
+                }
+            }
+        }
+        rule.waitForIdle()
+        now = 120_000
+        rule.runOnIdle { game.tick() }
+        rule.onNodeWithText("Play again").assertHeightIsAtLeast(56.dp)
+        rule.onNodeWithText("Done").assertHeightIsAtLeast(56.dp)
+        rule.onNodeWithText("1").assertHeightIsAtLeast(48.dp)
     }
 
     @Test

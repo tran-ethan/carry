@@ -14,7 +14,7 @@ class GameTest {
     private val second = Problem(48, Operation.ADDITION, 37)
     private var now = 5_000L
     private val problems = generateSequence(0) { it + 1 }.map { if (it % 2 == 0) first else second }.iterator()
-    private val game = Game(clock = { now }, durationMillis = 120_000) { problems.next() }
+    private val game = Game(clock = { now }, durationMillis = 120_000) { problems.next() }.apply { start() }
 
     private fun type(digits: String, millisEach: Long = 0) = digits.forEach {
         now += millisEach
@@ -85,6 +85,32 @@ class GameTest {
         assertEquals(listOf(true, false), game.attempts.map { it.excluded })
         assertEquals(listOf(12_000L, 2_000L), game.attempts.map { it.totalMillis })
         assertEquals(106_000, game.remainingMillis)
+    }
+
+    @Test
+    fun `the clock waits until the first question is on screen`() {
+        val game = Game(clock = { now }) { first }
+        now += 300
+        game.tick()
+        assertEquals(Game.QUICK_PLAY_MILLIS, game.remainingMillis)
+
+        game.start()
+        now += 1_000
+        game.start()
+        "602".forEach { game.digit(it.digitToInt()) }
+        assertEquals(1_000, game.attempts.single().totalMillis)
+    }
+
+    @Test
+    fun `leaving before the first question appears does not start the clock`() {
+        val game = Game(clock = { now }) { first }
+        game.pause()
+        game.start()
+        now += 5_000
+        game.resume()
+        now += 1_000
+        game.tick()
+        assertEquals(Game.QUICK_PLAY_MILLIS - 1_000, game.remainingMillis)
     }
 
     @Test

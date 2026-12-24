@@ -32,13 +32,18 @@ class Game(
     val attempts: List<Attempt> get() = answered
 
     private var playedBeforeResume = 0L
-    private var resumedAt = clock()
+    private var resumedAt: Long? = null
 
     private var askedAt = 0L
     private var firstDigitAt: Long? = null
     private var corrections = 0
     private var correcting = false
     private var excluded = false
+
+    // Called once the first question is on screen, so opening the game is not timed as thinking.
+    fun start() {
+        if (resumedAt == null) resumedAt = clock()
+    }
 
     fun digit(digit: Int) {
         if (!isRunning() || typed.length == MAX_DIGITS) return
@@ -98,7 +103,7 @@ class Game(
         correcting = true
     }
 
-    private fun played() = playedBeforeResume + clock() - resumedAt
+    private fun played() = playedBeforeResume + (resumedAt?.let { clock() - it } ?: 0)
 
     // Checked on every key press too, so an answer typed between ticks cannot score after time is up.
     private fun isRunning(): Boolean {

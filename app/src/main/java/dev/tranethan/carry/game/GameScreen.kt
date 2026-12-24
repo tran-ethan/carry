@@ -29,9 +29,11 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -62,6 +64,9 @@ import java.util.Locale
 
 internal const val ANSWER_BOX_TAG = "answer"
 
+// Enough for "Time's up" and its two buttons at the largest font scale, the tallest thing shown here.
+private val heightBesideKeys = 340.dp
+
 @Composable
 fun GameScreen(
     game: Game,
@@ -70,6 +75,11 @@ fun GameScreen(
     onPlayAgain: () -> Unit,
     onLeave: () -> Unit,
 ) {
+    LaunchedEffect(game) {
+        withFrameNanos {}
+        game.start()
+    }
+
     // Keys sit close to the edges, so a stray back swipe pauses instead of ending the game.
     BackHandler { if (game.phase == Game.Phase.PLAYING) onPause() else onLeave() }
 
@@ -85,7 +95,7 @@ fun GameScreen(
             .then(if (game.phase == Game.Phase.PLAYING) Modifier.keepScreenOn() else Modifier),
         contentAlignment = Alignment.TopCenter,
     ) {
-        val keyHeight = ((maxHeight - 296.dp) / 4).coerceIn(48.dp, 72.dp)
+        val keyHeight = ((maxHeight - heightBesideKeys) / 4).coerceIn(48.dp, 72.dp)
 
         LimitFontScale(1.3f) {
             Column(Modifier.widthIn(max = 480.dp).fillMaxSize()) {
