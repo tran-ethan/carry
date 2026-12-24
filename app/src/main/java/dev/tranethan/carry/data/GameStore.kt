@@ -1,5 +1,6 @@
 package dev.tranethan.carry.data
 
+import android.database.sqlite.SQLiteException
 import dev.tranethan.carry.engine.Attempt
 import dev.tranethan.carry.game.Game
 import kotlinx.coroutines.CoroutineScope
@@ -34,7 +35,9 @@ class GameStore(private val dao: GameDao) {
     ) {
         val durationMillis = record.durationMillis
         val earlierPlayedMillis = record.playedMillis
-        private var savedAttempts = earlierAttempts.size
+        private var handedOver = earlierAttempts.size
+        private val unsaved = mutableListOf<AttemptRecord>()
+        private var lastSaveWorked = true
 
         /** A game with no answers is not worth keeping, so nothing is written before the first one. */
         fun save(game: Game, leaving: Boolean = false) {
@@ -46,13 +49,23 @@ class GameStore(private val dao: GameDao) {
             }
             val playedMillis = game.playedMillis
             val score = game.score
-            val newAttempts = game.attempts.drop(savedAttempts).map(::AttemptRecord)
-            savedAttempts = game.attempts.size
+            val newAttempts = game.attempts.drop(handedOver).map(::AttemptRecord)
+            handedOver = game.attempts.size
             scope.launch {
                 record = record.copy(playedMillis = playedMillis, score = score, state = state)
-                record = record.copy(id = dao.save(record, newAttempts))
+                unsaved += newAttempts
+                // A full phone must not end the game. The next save tries again with everything missing.
+                lastSaveWorked = try {
+                    record = record.copy(id = dao.save(record, unsaved))
+                    unsaved.clear()
+                    true
+                } catch (_: SQLiteException) {
+                    false
+                }
             }
         }
+
+        suspend fun isSaved(): Boolean = withContext(oneAtATime) { lastSaveWorked }
 
         suspend fun previousBest(): Int? = withContext(oneAtATime) { dao.bestQuickPlayScore(exceptId = record.id) }
     }

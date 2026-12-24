@@ -67,6 +67,7 @@ fun ResultsScreen(results: Results, onPlayAgain: () -> Unit, onDone: () -> Unit)
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
+            if (!results.isSaved) Text(stringResource(R.string.not_saved))
         }
         Column(
             Modifier

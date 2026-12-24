@@ -1,5 +1,6 @@
 package dev.tranethan.carry
 
+import android.database.sqlite.SQLiteFullException
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
@@ -12,9 +13,11 @@ import androidx.test.core.app.ActivityScenario
 import androidx.test.espresso.Espresso.pressBack
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import dev.tranethan.carry.data.AttemptRecord
+import dev.tranethan.carry.data.GameDao
 import dev.tranethan.carry.data.GameMode
 import dev.tranethan.carry.data.GameRecord
 import dev.tranethan.carry.data.GameState
+import dev.tranethan.carry.data.GameStore
 import dev.tranethan.carry.engine.Attempt
 import dev.tranethan.carry.engine.Operation
 import dev.tranethan.carry.engine.Problem
@@ -23,6 +26,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -132,6 +136,36 @@ class SavingTest {
         rule.onNodeWithText("History").performClick()
         rule.onNodeWithText("Games you play will show up here.").assertIsDisplayed()
         assertEquals(null, runBlocking { database.store.unfinishedGame() })
+    }
+
+    @Test
+    fun aFullPhoneDoesNotEndTheGameAndNothingIsLostOnceThereIsRoom() {
+        var isFull = false
+        val dao = object : GameDao by database.dao {
+            override fun save(game: GameRecord, newAttempts: List<AttemptRecord>): Long {
+                if (isFull) throw SQLiteFullException()
+                return database.dao.save(game, newAttempts)
+            }
+        }
+        val attempts = List(5) { attempt.copy(totalMillis = 5_000L + it) }
+        val recording = GameStore(dao).begin(GameMode.QUICK_PLAY, 120_000)
+        fun save(answers: Int, full: Boolean): Boolean {
+            isFull = full
+            recording.save(
+                Game(clock = { 0 }, earlierAttempts = attempts.take(answers), earlierPlayedMillis = 1_000L * answers) {
+                    attempt.problem
+                },
+            )
+            return runBlocking { recording.isSaved() }
+        }
+        assertFalse(save(answers = 1, full = true))
+        assertFalse(save(answers = 2, full = true))
+        assertTrue(save(answers = 3, full = false))
+        assertFalse(save(answers = 4, full = true))
+        assertTrue(save(answers = 5, full = false))
+        assertEquals(attempts, runBlocking { database.store.unfinishedGame()!! }.earlierAttempts)
+
+        assertFalse("a failed save without new answers", save(answers = 5, full = true))
     }
 
     @Test

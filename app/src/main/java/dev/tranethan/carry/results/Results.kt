@@ -3,7 +3,7 @@ package dev.tranethan.carry.results
 import dev.tranethan.carry.engine.Attempt
 
 /** @property previousBest null when this was the first complete game. */
-class Results(attempts: List<Attempt>, val previousBest: Int?) {
+class Results(attempts: List<Attempt>, val previousBest: Int?, val isSaved: Boolean = true) {
     private val timed = attempts.filter { !it.excluded }
 
     val score = attempts.size

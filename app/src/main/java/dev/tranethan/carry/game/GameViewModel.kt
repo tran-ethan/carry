@@ -86,7 +86,7 @@ class GameViewModel(private val store: GameStore) : ViewModel() {
             if (game.phase == Game.Phase.FINISHED) {
                 // The results have buttons where the keys were, so fingers get a moment to stop typing.
                 delay(TIMES_UP_MILLIS)
-                results = Results(game.attempts, recording.previousBest())
+                results = Results(game.attempts, recording.previousBest(), recording.isSaved())
                 this@GameViewModel.game = null
             }
         }

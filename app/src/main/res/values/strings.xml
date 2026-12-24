@@ -16,6 +16,7 @@
     <string name="best_yet">Your best yet</string>
     <string name="up_from">Up from %1$d</string>
     <string name="your_best">Your best is %1$d</string>
+    <string name="not_saved">This game could not be saved. Your phone may be out of space.</string>
     <string name="on_average">on average</string>
     <string name="slowest_this_round">Slowest this round</string>
     <string name="seconds">%1$s s</string>

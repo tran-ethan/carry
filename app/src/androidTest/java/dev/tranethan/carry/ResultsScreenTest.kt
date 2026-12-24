@@ -44,7 +44,7 @@ class ResultsScreenTest {
                 CarryTheme {
                     Box(Modifier.size(360.dp, 640.dp)) {
                         ResultsScreen(
-                            Results(attempts, previousBest = 46),
+                            Results(attempts, previousBest = 46, isSaved = false),
                             onPlayAgain = { actions += "again" },
                             onDone = { actions += "done" },
                         )
@@ -53,6 +53,7 @@ class ResultsScreenTest {
             }
         }
         rule.onNodeWithText("Your best is 46").assertIsDisplayed()
+        rule.onNodeWithText("This game could not be saved. Your phone may be out of space.").assertIsDisplayed()
         rule.onNode(hasText("1000 ÷ 10 = 100") and hasText("10.0 s")).performScrollTo().assertIsDisplayed()
         listOf("Play again", "Done").forEach {
             val button = rule.onNodeWithText(it).assertHeightIsAtLeast(56.dp)
