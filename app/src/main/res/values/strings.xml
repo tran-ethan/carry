@@ -1,3 +1,16 @@
 <resources>
     <string name="app_name">Carry</string>
+    <string name="home_title">How many can you solve in two minutes?</string>
+    <string name="quick_play">Quick play</string>
+    <string name="quick_play_summary">2 min, all four operations</string>
+    <string name="solved">solved</string>
+    <string name="time_left">Time left: %1$s</string>
+    <string name="end_game">End game</string>
+    <string name="paused">Paused</string>
+    <string name="keep_going">Keep going</string>
+    <string name="times_up">Time’s up</string>
+    <string name="play_again">Play again</string>
+    <string name="done">Done</string>
+    <string name="clear">Clear</string>
+    <string name="delete_last_digit">Delete last digit</string>
 </resources>

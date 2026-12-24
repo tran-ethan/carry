@@ -1,0 +1,132 @@
+package dev.tranethan.carry.game
+
+import dev.tranethan.carry.engine.Attempt
+import dev.tranethan.carry.engine.Operation
+import dev.tranethan.carry.engine.Problem
+import dev.tranethan.carry.game.Game.Phase
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class GameTest {
+    private val first = Problem(7, Operation.MULTIPLICATION, 86)
+    private val second = Problem(48, Operation.ADDITION, 37)
+    private var now = 5_000L
+    private val problems = generateSequence(0) { it + 1 }.map { if (it % 2 == 0) first else second }.iterator()
+    private val game = Game(clock = { now }, durationMillis = 120_000) { problems.next() }
+
+    private fun type(digits: String, millisEach: Long = 0) = digits.forEach {
+        now += millisEach
+        game.digit(it.digitToInt())
+    }
+
+    @Test
+    fun `a correct answer scores and moves on as soon as it is typed`() {
+        type("60")
+        assertEquals(first, game.problem)
+        type("2")
+        assertEquals(second, game.problem)
+        assertEquals("", game.typed)
+        assertEquals(1, game.score)
+    }
+
+    @Test
+    fun `a wrong answer stays until corrected`() {
+        type("603")
+        assertEquals("603", game.typed)
+        assertEquals(0, game.score)
+        game.delete()
+        type("2")
+        assertEquals(1, game.score)
+    }
+
+    @Test
+    fun `an attempt records its times and corrections`() {
+        now += 900
+        type("6")
+        type("12", millisEach = 300)
+        game.delete()
+        game.delete()
+        type("1", millisEach = 200)
+        game.clear()
+        type("602", millisEach = 100)
+        assertEquals(
+            listOf(Attempt(first, firstDigitMillis = 900, totalMillis = 2_000, corrections = 2)),
+            game.attempts,
+        )
+
+        type("85", millisEach = 500)
+        assertEquals(Attempt(second, firstDigitMillis = 500, totalMillis = 1_000), game.attempts.last())
+    }
+
+    @Test
+    fun `deleting nothing is not a correction`() {
+        game.delete()
+        game.clear()
+        type("602")
+        assertEquals(0, game.attempts.single().corrections)
+    }
+
+    @Test
+    fun `pausing stops the clock and leaves only that question out of the statistics`() {
+        now += 10_000
+        type("6")
+        game.pause()
+        now += 600_000
+        game.tick()
+        assertEquals(Phase.PAUSED, game.phase)
+        assertEquals(110_000, game.remainingMillis)
+
+        game.resume()
+        type("02", millisEach = 1_000)
+        type("85", millisEach = 1_000)
+        assertEquals(2, game.score)
+        assertEquals(listOf(true, false), game.attempts.map { it.excluded })
+        assertEquals(listOf(12_000L, 2_000L), game.attempts.map { it.totalMillis })
+        assertEquals(106_000, game.remainingMillis)
+    }
+
+    @Test
+    fun `keys do nothing while paused`() {
+        type("60")
+        game.pause()
+        type("2")
+        game.clear()
+        assertEquals("60", game.typed)
+        assertEquals(0, game.score)
+    }
+
+    @Test
+    fun `an answer after time is up does not count, even before the next tick`() {
+        type("60")
+        now += 120_000
+        type("2")
+        assertEquals(Phase.FINISHED, game.phase)
+        assertEquals(0, game.score)
+        assertEquals(0, game.remainingMillis)
+        assertTrue(game.attempts.isEmpty())
+    }
+
+    @Test
+    fun `a finished game cannot be paused or resumed`() {
+        now += 120_000
+        game.pause()
+        game.resume()
+        assertEquals(Phase.FINISHED, game.phase)
+    }
+
+    @Test
+    fun `an answer in the last moment counts`() {
+        now += 119_999
+        type("602")
+        assertEquals(1, game.score)
+        assertFalse(game.phase == Phase.FINISHED)
+    }
+
+    @Test
+    fun `typing stops at five digits`() {
+        type("1234567")
+        assertEquals("12345", game.typed)
+    }
+}
