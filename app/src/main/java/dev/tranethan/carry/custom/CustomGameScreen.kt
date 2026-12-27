@@ -120,7 +120,7 @@ fun CustomGameScreen(
         },
     ) {
         if (presets.isNotEmpty()) {
-            Presets(presets, picked = simplified, onPick = { custom = it }, onDelete = onDeletePreset)
+            Presets(presets, insights, picked = simplified, onPick = { custom = it }, onDelete = onDeletePreset)
         }
         Operations(custom.operations, onPick = { custom = custom.copy(operations = it) })
         Column(
@@ -142,6 +142,7 @@ fun CustomGameScreen(
 @Composable
 private fun Presets(
     presets: List<CustomGame>,
+    insights: Insights,
     picked: CustomGame,
     onPick: (CustomGame) -> Unit,
     onDelete: (CustomGame) -> Unit,
@@ -153,6 +154,13 @@ private fun Presets(
         Text(stringResource(R.string.your_presets), Modifier.semantics { heading() }, style = CarryType.heading)
         presets.forEach { preset ->
             val isPicked = preset == picked
+            val shareText = remember(insights, preset) {
+                when {
+                    insights.slowest.isEmpty() -> R.string.summary_slowest_none_yet
+                    insights.slowestIn(preset.rules()).isEmpty() -> R.string.summary_slowest_none_fit
+                    else -> R.string.summary_slowest
+                }
+            }
             Chip(isPicked, Modifier) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(
@@ -165,12 +173,12 @@ private fun Presets(
                         verticalArrangement = Arrangement.Center,
                     ) {
                         Text(operationsText(preset.operations), style = CarryType.bodyStrong)
-                        Text(customDetails(preset), style = CarryType.small)
+                        Text(customDetails(preset, shareText), style = CarryType.small)
                     }
                     IconButton({ onDelete(preset) }, Modifier.size(48.dp)) {
                         Icon(
                             painterResource(R.drawable.ic_close),
-                            stringResource(R.string.delete_preset, customSummary(preset)),
+                            stringResource(R.string.delete_preset, customSummary(preset, shareText)),
                             Modifier.size(20.dp),
                         )
                     }

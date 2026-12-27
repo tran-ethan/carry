@@ -25,9 +25,13 @@ fun operationsText(operations: Set<Operation>): String {
     return stringResource(R.string.two_joined, names.dropLast(1).joinToString(), names.last())
 }
 
-/** Everything that tells two custom games apart, except the operations. */
+/**
+ * Everything that tells two custom games apart, except the operations.
+ *
+ * @param shareText how the share from the slowest patterns is worded.
+ */
 @Composable
-fun customDetails(custom: CustomGame): String {
+fun customDetails(custom: CustomGame, @StringRes shareText: Int = R.string.summary_slowest): String {
     val rules = custom.simplified().rules()
     val addends = numbersWith(rules.firstAddends, rules.secondAddends).takeIf { custom.hasAddends }
     val factors = numbersWith(rules.firstFactors, rules.secondFactors).takeIf { custom.hasFactors }
@@ -39,12 +43,13 @@ fun customDetails(custom: CustomGame): String {
     return listOfNotNull(
         numbers,
         lengthText(custom.minutes).replaceFirstChar { it.lowercase() },
-        if (custom.slowShare == 0) null else stringResource(R.string.summary_slowest, custom.slowShare),
+        if (custom.slowShare == 0) null else stringResource(shareText, custom.slowShare),
     ).joinToString("; ")
 }
 
 @Composable
-fun customSummary(custom: CustomGame): String = operationsText(custom.operations) + "; " + customDetails(custom)
+fun customSummary(custom: CustomGame, @StringRes shareText: Int = R.string.summary_slowest): String =
+    operationsText(custom.operations) + "; " + customDetails(custom, shareText)
 
 @Composable
 fun lengthText(minutes: Int) =

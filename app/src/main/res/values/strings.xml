@@ -48,18 +48,17 @@
 
     <string name="rod_spoken">%1$s, usual pace %2$s</string>
     <string name="rod_spoken_before">%1$s, usual pace %2$s, before %3$s</string>
-    <string name="extra_time">+%1$s</string>
     <string name="percent_slower">%1$d%% slower</string>
 
-    <string name="one_costs_most">This one costs you the most time</string>
-    <string name="two_cost_most">These two cost you the most time</string>
-    <string name="three_cost_most">These three cost you the most time</string>
+    <string name="one_slows_most">This one slows you down the most</string>
+    <string name="two_slow_most">These two slow you down the most</string>
+    <string name="three_slow_most">These three slow you down the most</string>
     <string name="rod_legend">Grey is your usual pace. Blue is the extra time.</string>
     <string name="choose_different">Choose different patterns</string>
     <string name="find_what_slows_you">Find what slows you down</string>
     <string name="nothing_slows_you">Nothing is slowing you down</string>
     <string name="all_on_pace">You are at your usual pace on every pattern.</string>
-    <string name="train_one">Train this 1</string>
+    <string name="train_one">Train this one</string>
     <string name="train_these">Train these %1$d</string>
 
     <string name="slowest_patterns">Slowest patterns</string>
@@ -183,6 +182,8 @@
     <string name="number_range">%1$s to %2$s</string>
     <string name="numbers_with">%1$s with %2$s</string>
     <string name="summary_slowest">%1$d%% slowest patterns</string>
+    <string name="summary_slowest_none_yet">%1$d%% slowest patterns (none yet)</string>
+    <string name="summary_slowest_none_fit">%1$d%% slowest patterns (none fit these numbers)</string>
 
     <string name="settings">Settings</string>
     <string name="keypad">Keypad</string>

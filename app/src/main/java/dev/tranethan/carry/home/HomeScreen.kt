@@ -42,17 +42,16 @@ import dev.tranethan.carry.engine.Pattern
 import dev.tranethan.carry.engine.PatternScore
 import dev.tranethan.carry.patterns.Insights
 import dev.tranethan.carry.patterns.sampleReport
+import dev.tranethan.carry.patterns.slowerText
 import dev.tranethan.carry.patterns.trainText
 import dev.tranethan.carry.ui.PrimaryButton
 import dev.tranethan.carry.ui.RodRow
 import dev.tranethan.carry.ui.RodTimes
 import dev.tranethan.carry.ui.TextLink
 import dev.tranethan.carry.ui.longestMillis
-import dev.tranethan.carry.ui.secondsText
 import dev.tranethan.carry.ui.theme.CarryShapes
 import dev.tranethan.carry.ui.theme.CarryTheme
 import dev.tranethan.carry.ui.theme.CarryType
-import dev.tranethan.carry.ui.toTenths
 
 // Everything above the two rows when three patterns are shown.
 private val heightAboveRows = 606.dp
@@ -199,19 +198,18 @@ private fun Slowest(slowest: List<PatternScore>, onTrain: (List<Pattern>) -> Uni
     Headline(
         stringResource(
             when (slowest.size) {
-                1 -> R.string.one_costs_most
-                2 -> R.string.two_cost_most
-                else -> R.string.three_cost_most
+                1 -> R.string.one_slows_most
+                2 -> R.string.two_slow_most
+                else -> R.string.three_slow_most
             },
         ),
     )
     Column(Modifier.padding(vertical = 20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         val longest = slowest.map(::RodTimes).longestMillis()
         slowest.forEach { score ->
-            val extra = (toTenths(score.playerMillis) - toTenths(score.usualMillis)).coerceAtLeast(100)
             RodRow(
                 label = score.pattern.name,
-                figure = stringResource(R.string.extra_time, secondsText(extra)),
+                figure = slowerText(score),
                 times = RodTimes(score),
                 longestMillis = longest,
                 rodHeight = 28.dp,

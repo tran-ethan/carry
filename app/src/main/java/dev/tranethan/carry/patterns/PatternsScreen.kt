@@ -139,6 +139,9 @@ fun trainText(count: Int) =
     if (count == 1) stringResource(R.string.train_one) else stringResource(R.string.train_these, count)
 
 @Composable
+fun slowerText(score: PatternScore) = stringResource(R.string.percent_slower, (score.slowdown * 100).roundToInt())
+
+@Composable
 private fun PatternRow(
     score: PatternScore,
     longestMillis: Double,
@@ -158,7 +161,7 @@ private fun PatternRow(
         ) { Tick(isPicked) }
         RodRow(
             label = score.pattern.name,
-            figure = stringResource(R.string.percent_slower, (score.slowdown * 100).roundToInt()),
+            figure = slowerText(score),
             times = RodTimes(score),
             longestMillis = longestMillis,
             rodHeight = 16.dp,

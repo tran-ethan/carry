@@ -138,6 +138,20 @@ class CustomGameScreenTest {
     }
 
     @Test
+    fun aPresetSaysWhenThereAreNoSlowPatternsYet() {
+        val nothingSlow = Insights(PatternReport(emptyList(), emptyList(), emptyList()))
+        rule.setContent { Screen(presets = listOf(sampleCustomGame), insights = nothingSlow) }
+        rule.onNodeWithText("7, 8, 12 with 12 to 99; 2 min; 40% slowest patterns (none yet)").assertIsSelected()
+    }
+
+    @Test
+    fun aPresetSaysWhenNoSlowPatternFitsItsNumbers() {
+        val threes = sampleCustomGame.copy(firstFactors = setOf(3))
+        rule.setContent { Screen(presets = listOf(threes)) }
+        rule.onNodeWithText("3 with 12 to 99; 2 min; 40% slowest patterns (none fit these numbers)").assertIsDisplayed()
+    }
+
+    @Test
     fun aPresetIsDescribed() {
         rule.setContent { Screen(presets = listOf(sampleCustomGame, CustomGame(minutes = 0, slowShare = 0))) }
         rule.onNodeWithText("7, 8, 12 with 12 to 99; 2 min; 40% slowest patterns").assertIsSelected()

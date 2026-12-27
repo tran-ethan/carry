@@ -85,6 +85,21 @@ class PatternScreensTest {
     }
 
     @Test
+    fun homeShowsTheNumberItsListIsSortedBy() {
+        rule.setContent { CarryTheme { HomeScreen(best = 46, insights, {}, {}, {}, {}, {}, {}) } }
+        rule.onNodeWithText("These three slow you down the most").assertIsDisplayed()
+        rule.onNode(hasText("7 times two digits") and hasText("49% slower")).assertIsDisplayed()
+        rule.onNode(hasText("Dividing by 8") and hasText("21% slower")).assertIsDisplayed()
+    }
+
+    @Test
+    fun onePatternIsTrainedAsThisOne() {
+        val one = insights.slowest.take(1).map { it.pattern }
+        rule.setContent { CarryTheme { PatternsScreen(insights, one, {}, {}, {}, {}) } }
+        rule.onNodeWithText("Train this one").assertIsDisplayed()
+    }
+
+    @Test
     fun theListFits() {
         showSmallWithLargeText { PatternsScreen(insights, insights.slowest.map { it.pattern }, {}, {}, {}, {}) }
         assertButtonFits("Train these 3")
