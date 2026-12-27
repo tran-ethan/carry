@@ -165,7 +165,8 @@ private fun PatternRow(
             modifier = Modifier
                 .weight(1f)
                 .clickable(role = Role.Button, onClick = onOpen)
-                .heightIn(min = 48.dp),
+                .heightIn(min = 48.dp)
+                .padding(vertical = 6.dp),
             figureColor = CarryTheme.colors.slowText,
         )
     }

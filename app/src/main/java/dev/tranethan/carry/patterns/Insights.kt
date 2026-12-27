@@ -5,12 +5,13 @@ import dev.tranethan.carry.data.GameMode
 import dev.tranethan.carry.data.GameRecord
 import dev.tranethan.carry.data.GameState
 import dev.tranethan.carry.engine.Calibration
-import dev.tranethan.carry.engine.Operation
 import dev.tranethan.carry.engine.Pattern
 import dev.tranethan.carry.engine.PatternDetail
 import dev.tranethan.carry.engine.PatternRanker
 import dev.tranethan.carry.engine.PatternReport
 import dev.tranethan.carry.engine.PatternScore
+import dev.tranethan.carry.engine.QuestionGenerator
+import dev.tranethan.carry.engine.QuestionRules
 
 /**
  * @property calibrationLeft how many questions an unfinished calibration, or a new one, still needs.
@@ -24,8 +25,8 @@ class Insights(
     val isAnythingRanked = report.slow.isNotEmpty() || report.onPace.isNotEmpty()
     val canCalibrate = report.needsMore.isNotEmpty()
 
-    fun slowestIn(operations: Set<Operation>): List<Pattern> =
-        report.slow.map { it.pattern }.filter { it.operation in operations }.take(SLOWEST_SHOWN)
+    fun slowestIn(rules: QuestionRules): List<Pattern> =
+        report.slow.map { it.pattern }.filter { QuestionGenerator.canAsk(it, rules) }.take(SLOWEST_SHOWN)
 
     companion object {
         private const val SLOWEST_SHOWN = 3

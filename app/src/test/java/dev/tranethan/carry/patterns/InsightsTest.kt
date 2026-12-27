@@ -9,7 +9,9 @@ import dev.tranethan.carry.engine.Calibration
 import dev.tranethan.carry.engine.Operation
 import dev.tranethan.carry.engine.Pattern
 import dev.tranethan.carry.engine.Problem
+import dev.tranethan.carry.engine.QuestionRules
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -49,10 +51,11 @@ class InsightsTest {
         assertEquals(insights.report.slow.map { it.pattern }.toSet(), insights.details.keys)
         assertTrue(insights.canCalibrate)
         assertTrue(insights.isAnythingRanked)
-        assertEquals(emptyList<Pattern>(), insights.slowestIn(setOf(Operation.DIVISION)))
-        assertEquals(
-            Pattern.timesTwoDigits(7),
-            insights.slowestIn(setOf(Operation.DIVISION, Operation.MULTIPLICATION)).first(),
-        )
+
+        val rules = QuestionRules.QuickPlay
+        assertEquals(Pattern.timesTwoDigits(7), insights.slowestIn(rules).first())
+        assertEquals(emptyList<Pattern>(), insights.slowestIn(rules.copy(operations = listOf(Operation.DIVISION))))
+        assertFalse(Pattern.timesTwoDigits(7) in insights.slowestIn(rules.copy(firstFactors = listOf(6, 8))))
+        assertEquals(emptyList<Pattern>(), insights.slowestIn(rules.copy(secondFactors = (2..9).toList())))
     }
 }

@@ -128,6 +128,7 @@ private fun QuickPlayScores(trend: ScoreTrend) {
 private fun GameRow(game: GameRecord) {
     Row(
         Modifier.fillMaxWidth().heightIn(min = 58.dp).padding(vertical = 6.dp).semantics(mergeDescendants = true) {},
+        horizontalArrangement = Arrangement.spacedBy(16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {

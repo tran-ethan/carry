@@ -83,7 +83,7 @@ class GameViewModel(private val store: GameStore, val settingsStore: SettingsSto
         val patterns = if (custom.slowShare == 0) {
             emptyList()
         } else {
-            insights.value?.slowestIn(custom.operations).orEmpty()
+            insights.value?.slowestIn(custom.rules()).orEmpty()
         }
         settingsStore.setCustom(custom)
         start(store.begin(GameMode.CUSTOM, custom.durationMillis, custom.toSettings(patterns)))

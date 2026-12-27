@@ -65,7 +65,7 @@ class SettingsStore(private val preferences: DataStore<Preferences>) {
         keypadOrder = if (this[SEVEN_ON_TOP] == true) KeypadOrder.SEVEN_ON_TOP else KeypadOrder.ONE_ON_TOP,
         vibrates = this[VIBRATES] ?: true,
         custom = this[CUSTOM]?.let(CustomGame::decode) ?: CustomGame(),
-        presets = this[PRESETS].orEmpty().lines().mapNotNull(CustomGame::decode),
+        presets = this[PRESETS].orEmpty().lines().mapNotNull(CustomGame::decode).map { it.simplified() }.distinct(),
     )
 
     private companion object {

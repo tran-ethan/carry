@@ -3,9 +3,11 @@ package dev.tranethan.carry.ui
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.add
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.only
@@ -13,6 +15,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.windowInsetsTopHeight
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
@@ -40,7 +43,14 @@ fun SheetPage(
             .background(surface)
             .windowInsetsPadding(insets.only(WindowInsetsSides.Horizontal)),
     ) {
-        Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
+        // Outside the scrolling page, which would otherwise slide under the clock.
+        Spacer(Modifier.fillMaxWidth().background(ground).windowInsetsTopHeight(insets))
+        Column(
+            Modifier
+                .weight(1f)
+                .consumeWindowInsets(insets.only(WindowInsetsSides.Top))
+                .verticalScroll(rememberScrollState()),
+        ) {
             Column(
                 Modifier
                     .fillMaxWidth()

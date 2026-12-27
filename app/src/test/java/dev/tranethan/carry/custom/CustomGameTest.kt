@@ -9,6 +9,7 @@ import dev.tranethan.carry.engine.QuestionGenerator
 import dev.tranethan.carry.engine.QuestionRules
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -61,6 +62,18 @@ class CustomGameTest {
         assertTrue(noAddends.copy(operations = setOf(Operation.DIVISION)).isReady)
         noAddends.copy(operations = setOf(Operation.DIVISION)).rules()
         assertFalse(CustomGame(secondFactors = NumberRange(2, null)).isReady)
+    }
+
+    @Test
+    fun `games that play the same are equal once simplified`() {
+        val reordered = custom.copy(firstAddends = NumberRange(null, 9), secondFactors = NumberRange(12, 99))
+        assertEquals(custom.simplified(), reordered.simplified())
+        assertEquals(custom.rules().copy(firstAddends = (2..100).toList()), reordered.simplified().rules())
+        assertNotEquals(custom.simplified(), custom.copy(secondFactors = NumberRange(12, 98)).simplified())
+
+        val addition = CustomGame(operations = setOf(Operation.ADDITION))
+        assertEquals(addition, addition.copy(firstFactors = setOf(7), secondFactors = NumberRange(1, null)).simplified())
+        assertEquals(CustomGame(), CustomGame().simplified())
     }
 
     @Test

@@ -10,6 +10,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.util.concurrent.atomic.AtomicReference
 
 class GameStore(private val dao: GameDao) {
     // Saves run one at a time and in order, and finish even if the screen that asked for them is gone.
@@ -52,6 +53,7 @@ class GameStore(private val dao: GameDao) {
         val durationMillis = record.durationMillis
         val earlierPlayedMillis = record.playedMillis
         private var handedOver = earlierAttempts.size
+        private val waiting = AtomicReference<Progress?>()
         private val unsaved = mutableListOf<AttemptRecord>()
         private var lastSaveWorked = true
 
@@ -63,13 +65,21 @@ class GameStore(private val dao: GameDao) {
                 leaving -> GameState.ENDED_EARLY
                 else -> GameState.UNFINISHED
             }
-            val playedMillis = game.playedMillis
-            val score = game.score
             val newAttempts = game.attempts.drop(handedOver).map(::AttemptRecord)
             handedOver = game.attempts.size
+            waiting.updateAndGet {
+                Progress(game.playedMillis, game.score, state, it?.newAttempts.orEmpty() + newAttempts)
+            }
             scope.launch {
-                record = record.copy(playedMillis = playedMillis, score = score, state = state)
-                unsaved += newAttempts
+                // A busy disk can take seconds for each save. The first to get through writes everything that is
+                // waiting, or a player who closes the app would lose the answers still queued.
+                val progress = waiting.getAndSet(null) ?: return@launch
+                record = record.copy(
+                    playedMillis = progress.playedMillis,
+                    score = progress.score,
+                    state = progress.state,
+                )
+                unsaved += progress.newAttempts
                 // A full phone must not end the game. The next save tries again with everything missing.
                 lastSaveWorked = try {
                     record = record.copy(id = dao.save(record, unsaved))
@@ -91,6 +101,13 @@ class GameStore(private val dao: GameDao) {
         suspend fun previousBest(): Int? = withContext(oneAtATime) { dao.bestQuickPlayScore(exceptId = record.id) }
     }
 }
+
+private class Progress(
+    val playedMillis: Long,
+    val score: Int,
+    val state: GameState,
+    val newAttempts: List<AttemptRecord>,
+)
 
 /** Oldest first. A game ended early would look like a bad score. */
 fun List<GameRecord>.quickPlayScores(): List<Int> =

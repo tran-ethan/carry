@@ -28,7 +28,7 @@ fun operationsText(operations: Set<Operation>): String {
 /** Everything that tells two custom games apart, except the operations. */
 @Composable
 fun customDetails(custom: CustomGame): String {
-    val rules = custom.rules()
+    val rules = custom.simplified().rules()
     val addends = numbersWith(rules.firstAddends, rules.secondAddends).takeIf { custom.hasAddends }
     val factors = numbersWith(rules.firstFactors, rules.secondFactors).takeIf { custom.hasFactors }
     val numbers = when {

@@ -9,6 +9,8 @@ data class NumberRange(val from: Int?, val to: Int?) {
 
     fun numbers(): List<Int> =
         if (from == null || to == null) emptyList() else (minOf(from, to)..maxOf(from, to)).toList()
+
+    fun inOrder() = if (from != null && to != null && from > to) NumberRange(to, from) else this
 }
 
 /**
@@ -39,6 +41,14 @@ data class CustomGame(
             (!hasFactors || secondFactors.isReady)
 
     val durationMillis get() = minutes * 60_000L
+
+    /** The form remembers numbers it is not showing. Without them, games that play the same are equal. */
+    fun simplified() = copy(
+        firstAddends = if (hasAddends) firstAddends.inOrder() else usualRange,
+        secondAddends = if (hasAddends) secondAddends.inOrder() else usualRange,
+        firstFactors = if (hasFactors) firstFactors else usual.firstFactors.toSet(),
+        secondFactors = if (hasFactors) secondFactors.inOrder() else usualRange,
+    )
 
     fun rules() = QuestionRules(
         operations = operations.sorted(),

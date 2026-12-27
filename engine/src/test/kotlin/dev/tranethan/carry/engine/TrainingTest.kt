@@ -48,6 +48,41 @@ class TrainingTest {
     }
 
     @Test
+    fun `targeted questions stay within the rules`() {
+        val rules = QuestionRules.QuickPlay.copy(
+            operations = listOf(Operation.MULTIPLICATION, Operation.ADDITION),
+            firstAddends = (2..5).toList(),
+            secondAddends = (2..5).toList(),
+            firstFactors = listOf(7, 9),
+            secondFactors = (10..15).toList(),
+        )
+        val patterns = listOf(
+            Pattern.timesTwoDigits(7),
+            Pattern.timesTwoDigits(8),
+            Pattern.addingAcross100,
+            Pattern.dividingBy(7),
+        )
+        assertEquals(patterns.take(1), patterns.filter { QuestionGenerator.canAsk(it, rules) })
+
+        val training = Training(patterns, 1.0, Random(1), rules)
+        val questions = List(100) { training.next() }
+        questions.map { it.problem }.forEach {
+            val allowed = if (it.operation == Operation.ADDITION) {
+                it.left in 2..5 && it.right in 2..5
+            } else {
+                it.operation == Operation.MULTIPLICATION && it.left in listOf(7, 9) && it.right in 10..15
+            }
+            assertTrue("$it", allowed)
+        }
+        assertEquals(setOf(Pattern.timesTwoDigits(7)), questions.mapNotNull { it.target }.toSet())
+    }
+
+    @Test
+    fun `every pattern can be asked in Quick play`() {
+        assertTrue(Pattern.all.all { QuestionGenerator.canAsk(it, QuestionRules.QuickPlay) })
+    }
+
+    @Test
     fun `a single possible question is still asked`() {
         val rules = QuestionRules.QuickPlay.copy(
             operations = listOf(Operation.MULTIPLICATION),

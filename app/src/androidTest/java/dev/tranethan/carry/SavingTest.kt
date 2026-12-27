@@ -172,6 +172,34 @@ class SavingTest {
     }
 
     @Test
+    fun aSlowDiskDoesNotLeaveAnswersBehind() {
+        var writes = 0
+        val dao = object : GameDao by database.dao {
+            override fun save(game: GameRecord, newAttempts: List<AttemptRecord>): Long {
+                writes++
+                Thread.sleep(200)
+                return database.dao.save(game, newAttempts)
+            }
+        }
+        val attempts = List(30) { attempt.copy(totalMillis = 5_000L + it) }
+        val recording = GameStore(dao).begin(GameMode.QUICK_PLAY, 120_000)
+        attempts.indices.forEach { index ->
+            recording.save(
+                Game(
+                    clock = { 0 },
+                    earlierAttempts = attempts.take(index + 1),
+                    earlierPlayedMillis = 1_000L * (index + 1),
+                ) { Question(attempt.problem) },
+            )
+        }
+        assertTrue(runBlocking { recording.isSaved() })
+        assertTrue("$writes writes", writes <= 3)
+        val saved = runBlocking { database.store.unfinishedGame()!! }
+        assertEquals(attempts, saved.earlierAttempts)
+        assertEquals(30_000, saved.earlierPlayedMillis)
+    }
+
+    @Test
     fun everythingAboutAnAttemptIsKeptInOrder() {
         val attempts = Operation.entries.mapIndexed { index, operation ->
             Attempt(

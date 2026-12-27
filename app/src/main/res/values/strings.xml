@@ -175,7 +175,7 @@
     <string name="from_slowest">From your slowest patterns</string>
     <string name="percent">%1$d%%</string>
     <string name="no_slowest_yet">Once some patterns are ranked as slow, you can mix them in here.</string>
-    <string name="no_slowest_for_these">None of your slowest patterns use these operations.</string>
+    <string name="no_slowest_for_these">None of your slowest patterns fit these numbers.</string>
     <string name="play_for">Play for %1$d min</string>
     <string name="play_no_limit">Play with no limit</string>
     <string name="fill_in_numbers">Fill in every number to play</string>

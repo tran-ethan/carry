@@ -29,7 +29,9 @@ class Training(
     private fun targeted(previous: Problem?): Question {
         if (rotation.isEmpty()) rotation += patterns.shuffled(random)
         val pattern = rotation.removeFirst()
-        val problem = QuestionGenerator.matching(pattern, random) { it !in recent && it != previous }
+        val problem = normal.nextMatching(pattern) { it !in recent && it != previous }
+            ?: normal.nextMatching(pattern) { it != previous }
+            ?: return Question(normal.nextAfter(previous))
         recent += problem
         if (recent.size > REMEMBERED) recent.removeFirst()
         return Question(problem, target = pattern)

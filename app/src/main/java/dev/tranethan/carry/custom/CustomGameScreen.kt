@@ -89,17 +89,18 @@ fun CustomGameScreen(
 ) {
     BackHandler(onBack = onBack)
     var custom by rememberSaveable(stateSaver = customGameSaver) { mutableStateOf(initial) }
+    val simplified = custom.simplified()
     FormPage(
         title = stringResource(R.string.custom_game),
         onBack = onBack,
         action = {
             when {
-                custom in presets -> Text(
+                simplified in presets -> Text(
                     stringResource(R.string.saved),
                     Modifier.padding(horizontal = 12.dp).semantics { liveRegion = LiveRegionMode.Polite },
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                custom.isReady -> TextLink(stringResource(R.string.save_as_preset), { onSavePreset(custom) })
+                custom.isReady -> TextLink(stringResource(R.string.save_as_preset), { onSavePreset(simplified) })
             }
         },
         button = {
@@ -119,7 +120,7 @@ fun CustomGameScreen(
         },
     ) {
         if (presets.isNotEmpty()) {
-            Presets(presets, picked = custom, onPick = { custom = it }, onDelete = onDeletePreset)
+            Presets(presets, picked = simplified, onPick = { custom = it }, onDelete = onDeletePreset)
         }
         Operations(custom.operations, onPick = { custom = custom.copy(operations = it) })
         Column(
@@ -131,7 +132,7 @@ fun CustomGameScreen(
         Length(custom.minutes, onPick = { custom = custom.copy(minutes = it) })
         SlowShare(
             share = custom.slowShare,
-            patterns = insights.slowestIn(custom.operations),
+            patterns = remember(insights, simplified) { insights.slowestIn(simplified.rules()) },
             isAnythingSlow = insights.slowest.isNotEmpty(),
             onChange = { custom = custom.copy(slowShare = it) },
         )

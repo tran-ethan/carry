@@ -77,6 +77,7 @@ fun HomeScreen(
             Column(
                 Modifier
                     .weight(1f)
+                    .windowInsetsPadding(insets.only(WindowInsetsSides.Top))
                     .verticalScroll(rememberScrollState())
                     .windowInsetsPadding(
                         insets.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)

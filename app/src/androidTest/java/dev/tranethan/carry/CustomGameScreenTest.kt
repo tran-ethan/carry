@@ -8,10 +8,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertWidthIsAtLeast
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -96,9 +99,21 @@ class CustomGameScreenTest {
     }
 
     @Test
-    fun onlySlowPatternsOfThePickedOperationsAreMixedIn() {
+    fun onlySlowPatternsThatFitTheNumbersAreMixedIn() {
         rule.setContent { Screen() }
         rule.onNodeWithText("7 times two digits, 12 times two digits").performScrollTo().assertIsDisplayed()
+        rule.onNodeWithText("7").performScrollTo().performClick().assertIsOff()
+        rule.onNodeWithText("12 times two digits").performScrollTo().assertIsDisplayed()
+        rule.onNode(hasText("12") and isToggleable()).performScrollTo().performClick().assertIsOff()
+        rule.onNodeWithText("None of your slowest patterns fit these numbers.").performScrollTo().assertIsDisplayed()
+    }
+
+    @Test
+    fun numbersThatAreNotShownDoNotMakeANewPreset() {
+        val addition = CustomGame(operations = setOf(Operation.ADDITION))
+        rule.setContent { Screen(addition.copy(firstFactors = setOf(7)), presets = listOf(addition)) }
+        rule.onNodeWithText("Saved").assertIsDisplayed()
+        rule.onNodeWithText("Quick play numbers; 2 min; 40% slowest patterns").assertIsSelected()
     }
 
     @Test
