@@ -16,6 +16,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -99,9 +100,15 @@ fun RodRow(
         modifier.semantics(mergeDescendants = true) {},
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text(label, Modifier.weight(1f))
+        // Side by side, large text would leave too little room for the longest word of the label.
+        if (LocalDensity.current.fontScale > 1.3f) {
+            Text(label)
             Text(figure, color = figureColor, style = CarryType.bodyStrong)
+        } else {
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(label, Modifier.weight(1f))
+                Text(figure, color = figureColor, style = CarryType.bodyStrong)
+            }
         }
         PaceRod(times, longestMillis, rodHeight)
     }

@@ -20,7 +20,10 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextInputSelection
 import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -96,6 +99,16 @@ class CustomGameScreenTest {
         rule.onNodeWithText("Play for 2 min").assertDoesNotExist()
         rule.onNodeWithText("Save as preset").assertDoesNotExist()
         rule.onNodeWithText("Fill in every number to play").assertIsDisplayed()
+    }
+
+    @Test
+    fun aDigitTypedIntoAFullFieldDoesNotPushOutTheLastOne() {
+        rule.setContent { Screen(sampleCustomGame.copy(secondFactors = NumberRange(12, 9_876))) }
+        val field = rule.onNodeWithContentDescription("Second number to")
+        field.performTextInputSelection(TextRange(0))
+        field.performTextInput("5")
+        rule.onNodeWithText("Play for 2 min").performClick()
+        assertEquals(NumberRange(12, 9_876), played?.secondFactors)
     }
 
     @Test

@@ -66,10 +66,13 @@ fun Tabs(selected: Tab, onSelect: (Tab) -> Unit) {
                         .fillMaxWidth(),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Text(
-                        stringResource(tab.label),
-                        style = if (isSelected) CarryType.bodyStrong else CarryType.body,
-                    )
+                    LimitFontScale(1.3f) {
+                        Text(
+                            stringResource(tab.label),
+                            style = if (isSelected) CarryType.bodyStrong else CarryType.body,
+                            maxLines = 1,
+                        )
+                    }
                 }
             }
         }

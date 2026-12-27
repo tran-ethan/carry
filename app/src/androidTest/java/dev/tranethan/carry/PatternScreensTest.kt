@@ -6,6 +6,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
@@ -15,6 +16,7 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -31,6 +33,8 @@ import dev.tranethan.carry.patterns.sampleReport
 import dev.tranethan.carry.results.Results
 import dev.tranethan.carry.results.ResultsScreen
 import dev.tranethan.carry.results.sampleTraining
+import dev.tranethan.carry.ui.Tab
+import dev.tranethan.carry.ui.Tabs
 import dev.tranethan.carry.ui.theme.CarryTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -54,6 +58,14 @@ class PatternScreensTest {
     private fun assertButtonFits(text: String) {
         val button = rule.onNodeWithText(text).assertHeightIsAtLeast(48.dp).assertIsDisplayed()
         assertTrue(button.getUnclippedBoundsInRoot().bottom <= 640.dp)
+    }
+
+    private fun linesOf(text: String): List<String> {
+        val layouts = mutableListOf<TextLayoutResult>()
+        rule.onNodeWithText(text, useUnmergedTree = true).fetchSemanticsNode()
+            .config[SemanticsActions.GetTextLayoutResult].action!!(layouts)
+        val layout = layouts.single()
+        return List(layout.lineCount) { text.substring(layout.getLineStart(it), layout.getLineEnd(it)) }
     }
 
     @Test
@@ -80,6 +92,21 @@ class PatternScreensTest {
             .performScrollTo().assertIsDisplayed().assertHeightIsAtLeast(48.dp)
         rule.onNodeWithText("9 other patterns are on pace. 3 need more questions before they can be ranked.")
             .performScrollTo().assertIsDisplayed()
+    }
+
+    @Test
+    fun patternNamesOnlyBreakBetweenWords() {
+        showSmallWithLargeText { PatternsScreen(insights, emptyList(), {}, {}, {}, {}) }
+        sampleReport.slow.map { it.pattern.name }.forEach { name ->
+            val lines = linesOf(name)
+            assertTrue("$lines", lines.dropLast(1).all { it.endsWith(" ") })
+        }
+    }
+
+    @Test
+    fun everyTabFitsOnOneLine() {
+        showSmallWithLargeText { Tabs(Tab.PATTERNS, onSelect = {}) }
+        listOf("Play", "Patterns", "History").forEach { assertEquals(listOf(it), linesOf(it)) }
     }
 
     @Test
