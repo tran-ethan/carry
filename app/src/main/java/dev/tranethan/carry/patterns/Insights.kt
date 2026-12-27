@@ -5,6 +5,7 @@ import dev.tranethan.carry.data.GameMode
 import dev.tranethan.carry.data.GameRecord
 import dev.tranethan.carry.data.GameState
 import dev.tranethan.carry.engine.Calibration
+import dev.tranethan.carry.engine.Operation
 import dev.tranethan.carry.engine.Pattern
 import dev.tranethan.carry.engine.PatternDetail
 import dev.tranethan.carry.engine.PatternRanker
@@ -20,7 +21,11 @@ class Insights(
     val calibrationLeft: Int = Calibration.LENGTH,
 ) {
     val slowest: List<PatternScore> = report.slow.take(SLOWEST_SHOWN)
+    val isAnythingRanked = report.slow.isNotEmpty() || report.onPace.isNotEmpty()
     val canCalibrate = report.needsMore.isNotEmpty()
+
+    fun slowestIn(operations: Set<Operation>): List<Pattern> =
+        report.slow.map { it.pattern }.filter { it.operation in operations }.take(SLOWEST_SHOWN)
 
     companion object {
         private const val SLOWEST_SHOWN = 3

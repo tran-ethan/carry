@@ -48,6 +48,7 @@ class GameStore(private val dao: GameDao) {
         val mode = record.mode
         val settings = record.settings
         val patterns = record.patterns
+        val custom = record.custom
         val durationMillis = record.durationMillis
         val earlierPlayedMillis = record.playedMillis
         private var handedOver = earlierAttempts.size

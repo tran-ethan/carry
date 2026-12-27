@@ -66,8 +66,9 @@ class PatternScreensTest {
 
     @Test
     fun homeFits() {
-        showSmallWithLargeText { HomeScreen(best = 46, insights, {}, {}, {}, {}) }
+        showSmallWithLargeText { HomeScreen(best = 46, insights, {}, {}, {}, {}, {}, {}) }
         rule.onNodeWithText("Choose different patterns").performScrollTo().assertIsDisplayed()
+        assertButtonFits("Custom game")
         rule.onNode(hasText("Quick play") and hasText("46")).assertIsDisplayed()
     }
 

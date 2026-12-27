@@ -1,5 +1,6 @@
 package dev.tranethan.carry.results
 
+import dev.tranethan.carry.custom.CustomGame
 import dev.tranethan.carry.data.GameMode
 import dev.tranethan.carry.engine.Attempt
 import dev.tranethan.carry.engine.Pattern
@@ -9,6 +10,7 @@ import dev.tranethan.carry.ui.toTenths
 /**
  * @property previousBest null when this was the first complete game, or not Quick play.
  * @property trained the patterns the player picked, empty unless this was training.
+ * @property custom what was played, if it was a custom game.
  * @property changes one for each trained pattern that came up.
  */
 class Results(
@@ -17,6 +19,7 @@ class Results(
     val isSaved: Boolean = true,
     val mode: GameMode = GameMode.QUICK_PLAY,
     val trained: List<Pattern> = emptyList(),
+    val custom: CustomGame? = null,
     val changes: List<PatternChange> = emptyList(),
 ) {
     private val timed = attempts.filter { !it.excluded }

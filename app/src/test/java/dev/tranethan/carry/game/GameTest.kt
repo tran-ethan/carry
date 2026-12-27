@@ -251,8 +251,46 @@ class GameTest {
     }
 
     @Test
-    fun `typing stops at five digits`() {
-        type("1234567")
-        assertEquals("12345", game.typed)
+    fun `typing stops at six digits`() {
+        type("12345678")
+        assertEquals("123456", game.typed)
+    }
+
+    @Test
+    fun `an endless game runs until the player finishes it`() {
+        var saves = 0
+        val game = Game(clock = { now }, durationMillis = null, onProgress = { saves++ }) { Question(first) }
+        game.start()
+        assertTrue(game.isEndless)
+        now += 3_600_000
+        game.tick()
+        assertEquals(Phase.PLAYING, game.phase)
+        now += 1_000
+        game.finish()
+        assertEquals(Phase.FINISHED, game.phase)
+        assertEquals(3_601_000, game.playedMillis)
+        game.finish()
+        assertEquals(1, saves)
+    }
+
+    @Test
+    fun `finishing while paused does not count the pause`() {
+        val game = Game(clock = { now }, durationMillis = null) { Question(first) }
+        game.start()
+        now += 2_000
+        game.pause()
+        now += 50_000
+        game.finish()
+        assertEquals(2_000, game.playedMillis)
+    }
+
+    @Test
+    fun `the longest custom answer can be typed`() {
+        val longest = Problem(13, Operation.MULTIPLICATION, 9_999)
+        val game = Game(clock = { now }) { Question(longest, representative = false) }
+        game.start()
+        "129987".forEach { game.digit(it.digitToInt()) }
+        assertEquals(1, game.score)
+        assertFalse(game.attempts.single().representative)
     }
 }

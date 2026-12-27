@@ -20,16 +20,16 @@ class Training(
         require(targetedShare in 0.0..1.0)
     }
 
-    fun next(): Question {
+    fun next(previous: Problem? = null): Question {
         // Dealing from blocks keeps the share exact even in a short game.
         if (block.isEmpty()) block += List(BLOCK) { it < targetedPerBlock }.shuffled(random)
-        return if (block.removeFirst()) targeted() else Question(normal.next())
+        return if (block.removeFirst()) targeted(previous) else Question(normal.nextAfter(previous))
     }
 
-    private fun targeted(): Question {
+    private fun targeted(previous: Problem?): Question {
         if (rotation.isEmpty()) rotation += patterns.shuffled(random)
         val pattern = rotation.removeFirst()
-        val problem = QuestionGenerator.matching(pattern, random) { it !in recent }
+        val problem = QuestionGenerator.matching(pattern, random) { it !in recent && it != previous }
         recent += problem
         if (recent.size > REMEMBERED) recent.removeFirst()
         return Question(problem, target = pattern)

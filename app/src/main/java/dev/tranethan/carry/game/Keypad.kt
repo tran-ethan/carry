@@ -39,6 +39,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.tranethan.carry.R
+import dev.tranethan.carry.data.KeypadOrder
 import dev.tranethan.carry.ui.theme.CarryShapes
 import dev.tranethan.carry.ui.theme.CarryType
 
@@ -51,9 +52,18 @@ private const val CLEAR = 9
 private const val ZERO = 10
 private const val DELETE = 11
 
+/** The digits of the first three rows, in reading order. */
+val KeypadOrder.digits: List<Int>
+    get() = when (this) {
+        KeypadOrder.ONE_ON_TOP -> (1..9).toList()
+        KeypadOrder.SEVEN_ON_TOP -> listOf(7, 8, 9, 4, 5, 6, 1, 2, 3)
+    }
+
 @Composable
 fun Keypad(
     keyHeight: Dp,
+    order: KeypadOrder,
+    vibrates: Boolean,
     onDigit: (Int) -> Unit,
     onClear: () -> Unit,
     onDelete: () -> Unit,
@@ -61,8 +71,9 @@ fun Keypad(
 ) {
     val haptics = LocalHapticFeedback.current
     val pressed = remember { mutableStateMapOf<PointerId, Int>() }
+    val vibratesNow by rememberUpdatedState(vibrates)
     val presses by rememberUpdatedState(
-        (1..9).map { { onDigit(it) } } + onClear + { onDigit(0) } + onDelete,
+        order.digits.map { { onDigit(it) } } + onClear + { onDigit(0) } + onDelete,
     )
 
     Column(
@@ -79,7 +90,7 @@ fun Keypad(
                                 val key = keyAt(change.position)
                                 pressed[change.id] = key
                                 presses[key]()
-                                haptics.performHapticFeedback(HapticFeedbackType.KeyboardTap)
+                                if (vibratesNow) haptics.performHapticFeedback(HapticFeedbackType.KeyboardTap)
                             } else if (!change.pressed) {
                                 pressed -= change.id
                             }
@@ -95,7 +106,13 @@ fun Keypad(
                 horizontalArrangement = Arrangement.spacedBy(keySpacing),
             ) {
                 for (key in row * COLUMNS until (row + 1) * COLUMNS) {
-                    Key(key, isPressed = key in pressed.values, onPress = { presses[key]() }, Modifier.weight(1f))
+                    Key(
+                        key = key,
+                        digit = if (key == ZERO) 0 else order.digits.getOrNull(key),
+                        isPressed = key in pressed.values,
+                        onPress = { presses[key]() },
+                        modifier = Modifier.weight(1f),
+                    )
                 }
             }
         }
@@ -109,15 +126,14 @@ private fun PointerInputScope.keyAt(position: Offset): Int {
 }
 
 @Composable
-private fun Key(key: Int, isPressed: Boolean, onPress: () -> Unit, modifier: Modifier) {
-    val isDigit = key != CLEAR && key != DELETE
+private fun Key(key: Int, digit: Int?, isPressed: Boolean, onPress: () -> Unit, modifier: Modifier) {
     val delete = stringResource(R.string.delete_last_digit)
 
     Box(
         modifier
             .fillMaxHeight()
             .clip(CarryShapes.key)
-            .background(if (isDigit) MaterialTheme.colorScheme.surfaceVariant else Color.Transparent)
+            .background(if (digit != null) MaterialTheme.colorScheme.surfaceVariant else Color.Transparent)
             .background(if (isPressed) MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f) else Color.Transparent)
             .semantics(mergeDescendants = true) {
                 role = Role.Button
@@ -129,8 +145,7 @@ private fun Key(key: Int, isPressed: Boolean, onPress: () -> Unit, modifier: Mod
         when (key) {
             CLEAR -> Text(stringResource(R.string.clear), style = CarryType.bodyStrong)
             DELETE -> Icon(painterResource(R.drawable.ic_backspace), contentDescription = null, Modifier.size(30.dp))
-            ZERO -> Text("0", style = CarryType.key)
-            else -> Text((key + 1).toString(), style = CarryType.key)
+            else -> Text(digit.toString(), style = CarryType.key)
         }
     }
 }

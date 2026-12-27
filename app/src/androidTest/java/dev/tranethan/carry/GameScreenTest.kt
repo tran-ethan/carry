@@ -15,6 +15,7 @@ import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
@@ -78,6 +79,17 @@ class GameScreenTest {
             click(Offset(eight.center.x, eight.top - 2))
         }
         assertEquals("5658", game.typed)
+    }
+
+    @Test
+    fun theQuestionAndTheAnswerAreReadOut() {
+        val game = Game(clock = { 0 }) { Question(Problem(96, Operation.DIVISION, 8)) }
+        rule.setContent {
+            CarryTheme { GameScreen(game, onPause = {}, onResume = {}, onLeave = {}) }
+        }
+        rule.onNodeWithContentDescription("96 divided by 8").assertIsDisplayed()
+        rule.runOnIdle { game.digit(4) }
+        rule.onNodeWithContentDescription("Your answer: 4").assertIsDisplayed()
     }
 
     @Test

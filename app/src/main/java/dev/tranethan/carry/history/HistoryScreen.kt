@@ -33,10 +33,12 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.tranethan.carry.R
+import dev.tranethan.carry.custom.customSummary
 import dev.tranethan.carry.data.GameMode
 import dev.tranethan.carry.data.GameRecord
 import dev.tranethan.carry.data.GameState
 import dev.tranethan.carry.data.quickPlayScores
+import dev.tranethan.carry.ui.PrimaryButton
 import dev.tranethan.carry.ui.clockText
 import dev.tranethan.carry.ui.theme.CarryShapes
 import dev.tranethan.carry.ui.theme.CarryTheme
@@ -47,7 +49,12 @@ import java.time.ZoneId
 
 /** @param games newest first. */
 @Composable
-fun HistoryScreen(games: List<GameRecord>, today: LocalDate, modifier: Modifier = Modifier) {
+fun HistoryScreen(
+    games: List<GameRecord>,
+    today: LocalDate,
+    onQuickPlay: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val scores = remember(games) { games.quickPlayScores() }
     val days = remember(games) { games.groupBy { it.day() }.toList() }
     val insets = WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)
@@ -70,6 +77,7 @@ fun HistoryScreen(games: List<GameRecord>, today: LocalDate, modifier: Modifier 
                     stringResource(R.string.no_games_yet),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+                PrimaryButton(stringResource(R.string.start_quick_play), onQuickPlay, Modifier.fillMaxWidth())
             }
         }
         if (games.isEmpty()) return@Column
@@ -129,6 +137,7 @@ private fun GameRow(game: GameRecord) {
                         GameMode.QUICK_PLAY -> R.string.quick_play
                         GameMode.TRAINING -> R.string.training
                         GameMode.CALIBRATION -> R.string.calibration
+                        GameMode.CUSTOM -> R.string.custom_game
                     },
                 ),
             )
@@ -149,9 +158,18 @@ private fun GameRow(game: GameRecord) {
 private fun summary(game: GameRecord): String {
     val endedEarly = game.state == GameState.ENDED_EARLY
     val patterns = game.patterns
+    val custom = game.custom
     return when {
         game.mode == GameMode.CALIBRATION ->
             stringResource(if (endedEarly) R.string.not_finished_yet else R.string.every_kind_of_sum)
+        custom != null -> {
+            val summary = customSummary(if (patterns.isEmpty()) custom.copy(slowShare = 0) else custom)
+            if (endedEarly) {
+                summary + "\n" + stringResource(R.string.ended_early, clockText(game.playedMillis / 1000))
+            } else {
+                summary
+            }
+        }
         endedEarly -> stringResource(R.string.ended_early, clockText(game.playedMillis / 1000))
         game.mode == GameMode.QUICK_PLAY || patterns.isEmpty() -> stringResource(R.string.quick_play_summary)
         patterns.size == 1 -> patterns.single().name
@@ -184,5 +202,5 @@ private fun HistoryScreenPreview() {
             state = GameState.COMPLETE,
         )
     }
-    CarryTheme { HistoryScreen(games, games.first().day()) }
+    CarryTheme { HistoryScreen(games, games.first().day(), onQuickPlay = {}) }
 }

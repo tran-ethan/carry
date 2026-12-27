@@ -11,19 +11,21 @@ import androidx.room.Query
 import androidx.room.RoomDatabase
 import androidx.room.Transaction
 import androidx.room.Update
+import dev.tranethan.carry.custom.CustomGame
 import dev.tranethan.carry.engine.Attempt
 import dev.tranethan.carry.engine.Operation
 import dev.tranethan.carry.engine.Pattern
 import dev.tranethan.carry.engine.Problem
 import kotlinx.coroutines.flow.Flow
 
-enum class GameMode { QUICK_PLAY, TRAINING, CALIBRATION }
+enum class GameMode { QUICK_PLAY, TRAINING, CALIBRATION, CUSTOM }
 
 enum class GameState { UNFINISHED, COMPLETE, ENDED_EARLY }
 
 /**
- * @property settings the ids of the patterns mixed into the game, if any. For calibration, its seed.
- * @property durationMillis 0 for calibration, which has no time limit.
+ * @property settings the ids of the patterns mixed into the game, if any. For calibration, its seed. For
+ * a custom game, its rules and then the patterns.
+ * @property durationMillis 0 for no time limit.
  */
 @Entity(tableName = "game")
 data class GameRecord(
@@ -37,10 +39,27 @@ data class GameRecord(
     val state: GameState = GameState.UNFINISHED,
 ) {
     val patterns: List<Pattern>
-        get() = if (mode == GameMode.CALIBRATION) emptyList() else settings.orEmpty().split(",").mapNotNull(Pattern::byId)
+        get() = when (mode) {
+            GameMode.CALIBRATION -> ""
+            GameMode.CUSTOM -> settings.orEmpty().substringAfter(CUSTOM_SEPARATOR, "")
+            else -> settings.orEmpty()
+        }.split(",").mapNotNull(Pattern::byId)
+
+    /** Null for every other mode. */
+    val custom: CustomGame?
+        get() = if (mode != GameMode.CUSTOM) {
+            null
+        } else {
+            CustomGame.decode(settings.orEmpty().substringBefore(CUSTOM_SEPARATOR)) ?: CustomGame()
+        }
 }
 
+private const val CUSTOM_SEPARATOR = "|"
+
 fun List<Pattern>.toSettings(): String? = if (isEmpty()) null else joinToString(",") { it.id }
+
+fun CustomGame.toSettings(patterns: List<Pattern>): String =
+    encode() + CUSTOM_SEPARATOR + patterns.toSettings().orEmpty()
 
 @Entity(
     tableName = "attempt",

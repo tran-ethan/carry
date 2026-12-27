@@ -44,6 +44,7 @@ import dev.tranethan.carry.R
 import dev.tranethan.carry.engine.Pattern
 import dev.tranethan.carry.engine.PatternReport
 import dev.tranethan.carry.engine.PatternScore
+import dev.tranethan.carry.ui.ButtonNote
 import dev.tranethan.carry.ui.PrimaryButton
 import dev.tranethan.carry.ui.RodRow
 import dev.tranethan.carry.ui.RodTimes
@@ -87,7 +88,13 @@ fun PatternsScreen(
                 )
                 if (slow.isEmpty()) {
                     Text(
-                        stringResource(if (insights.canCalibrate) R.string.no_slow_patterns_yet else R.string.all_on_pace),
+                        stringResource(
+                            when {
+                                !insights.isAnythingRanked -> R.string.nothing_ranked_yet
+                                insights.canCalibrate -> R.string.no_slow_patterns_yet
+                                else -> R.string.all_on_pace
+                            },
+                        ),
                     )
                 } else {
                     Text(
@@ -120,7 +127,7 @@ fun PatternsScreen(
                 slow.isEmpty() -> if (insights.canCalibrate) {
                     PrimaryButton(stringResource(R.string.find_what_slows_you), onCalibrate, Modifier.fillMaxWidth())
                 }
-                picked.isEmpty() -> NothingPicked()
+                picked.isEmpty() -> ButtonNote(stringResource(R.string.tick_a_pattern))
                 else -> PrimaryButton(trainText(picked.size), { onTrain(picked) }, Modifier.fillMaxWidth())
             }
         }
@@ -208,23 +215,6 @@ private fun Others(report: PatternReport) {
             sentences.joinToString(" "),
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             style = CarryType.small,
-        )
-    }
-}
-
-@Composable
-private fun NothingPicked() {
-    Box(
-        Modifier
-            .fillMaxWidth()
-            .heightIn(min = 56.dp)
-            .background(MaterialTheme.colorScheme.surfaceVariant, CarryShapes.key),
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(
-            stringResource(R.string.tick_a_pattern),
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            style = CarryType.bodyStrong,
         )
     }
 }

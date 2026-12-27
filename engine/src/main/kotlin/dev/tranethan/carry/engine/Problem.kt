@@ -19,4 +19,9 @@ data class Problem(val left: Int, val operation: Operation, val right: Int) {
     override fun toString() = "$left ${operation.symbol} $right"
 }
 
-data class Question(val problem: Problem, val target: Pattern? = null)
+/** @property representative see [Attempt.representative]. */
+data class Question(
+    val problem: Problem,
+    val target: Pattern? = null,
+    val representative: Boolean = target == null,
+)

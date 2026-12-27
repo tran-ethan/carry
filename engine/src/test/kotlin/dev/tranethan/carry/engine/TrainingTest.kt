@@ -35,6 +35,30 @@ class TrainingTest {
     }
 
     @Test
+    fun `the same question never comes twice in a row, even from few numbers`() {
+        val rules = QuestionRules.QuickPlay.copy(
+            operations = listOf(Operation.MULTIPLICATION),
+            firstFactors = listOf(7),
+            secondFactors = listOf(12, 13),
+        )
+        val training = Training(listOf(Pattern.timesTwoDigits(7)), random = Random(1), rules = rules)
+        val problems = generateSequence(training.next()) { training.next(previous = it.problem) }
+            .take(200).map { it.problem }.toList()
+        assertTrue(problems.zipWithNext().none { (first, second) -> first == second })
+    }
+
+    @Test
+    fun `a single possible question is still asked`() {
+        val rules = QuestionRules.QuickPlay.copy(
+            operations = listOf(Operation.MULTIPLICATION),
+            firstFactors = listOf(7),
+            secondFactors = listOf(12),
+        )
+        val only = Problem(7, Operation.MULTIPLICATION, 12)
+        assertEquals(only, QuestionGenerator(Random(1), rules).nextAfter(only))
+    }
+
+    @Test
     fun `targeted questions do not repeat within a game`() {
         val problems = play(share = 1.0, questions = 20).map { it.problem }
         assertEquals(problems.size, problems.toSet().size)

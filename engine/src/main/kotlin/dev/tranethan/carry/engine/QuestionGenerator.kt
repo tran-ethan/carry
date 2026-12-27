@@ -44,7 +44,16 @@ class QuestionGenerator(
         }
     }
 
+    /**
+     * A new question appears at once, so the same one twice in a row would look like an answer that did
+     * not count. It is only allowed when the rules leave hardly anything else.
+     */
+    fun nextAfter(previous: Problem?): Problem =
+        generateSequence { next() }.take(TRIES).run { firstOrNull { it != previous } ?: next() }
+
     companion object {
+        private const val TRIES = 20
+
         /** Always draws from Quick play ranges, where every pattern has matching problems. */
         fun matching(
             pattern: Pattern,

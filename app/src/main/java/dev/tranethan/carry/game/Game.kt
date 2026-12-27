@@ -20,7 +20,7 @@ import dev.tranethan.carry.engine.Question
  */
 class Game(
     private val clock: () -> Long,
-    private val durationMillis: Long? = QUICK_PLAY_MILLIS,
+    val durationMillis: Long? = QUICK_PLAY_MILLIS,
     val length: Int? = null,
     earlierAttempts: List<Attempt> = emptyList(),
     earlierPlayedMillis: Long = 0,
@@ -48,6 +48,9 @@ class Game(
     /** Questions that still count towards [length]. An interrupted question is replaced, so it does not. */
     var questionsLeft by mutableIntStateOf(length?.minus(answered.count { !it.excluded }) ?: 0)
         private set
+
+    /** The player decides when it is over. */
+    val isEndless get() = durationMillis == null && length == null
 
     val remainingMillis get() = if (durationMillis == null) 0 else durationMillis - playedMillis
 
@@ -87,7 +90,7 @@ class Game(
             totalMillis = now - askedAt,
             corrections = corrections,
             excluded = excluded,
-            representative = question.target == null,
+            representative = question.representative,
         )
         score++
         if (length != null && !excluded) questionsLeft--
@@ -115,6 +118,13 @@ class Game(
         if (phase != Phase.PAUSED) return
         resumedAt = clock()
         phase = Phase.PLAYING
+    }
+
+    fun finish() {
+        if (phase == Phase.FINISHED) return
+        tick()
+        phase = Phase.FINISHED
+        onProgress(this)
     }
 
     private fun ask(now: Long) {
@@ -151,6 +161,8 @@ class Game(
 
     companion object {
         const val QUICK_PLAY_MILLIS = 120_000L
-        private const val MAX_DIGITS = 5
+        
+        // 13 × 9999 has six.
+        private const val MAX_DIGITS = 6
     }
 }

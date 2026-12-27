@@ -24,8 +24,11 @@ import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.AP
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import dev.tranethan.carry.calibration.CalibrationScreen
+import dev.tranethan.carry.custom.CustomGame
+import dev.tranethan.carry.custom.CustomGameScreen
 import dev.tranethan.carry.data.GameMode
 import dev.tranethan.carry.data.GameRecord
+import dev.tranethan.carry.data.Settings
 import dev.tranethan.carry.data.quickPlayScores
 import dev.tranethan.carry.engine.Pattern
 import dev.tranethan.carry.game.GameScreen
@@ -36,15 +39,21 @@ import dev.tranethan.carry.patterns.Insights
 import dev.tranethan.carry.patterns.PatternDetailScreen
 import dev.tranethan.carry.patterns.PatternsScreen
 import dev.tranethan.carry.results.ResultsScreen
+import dev.tranethan.carry.settings.SettingsScreen
 import dev.tranethan.carry.ui.Tab
 import dev.tranethan.carry.ui.Tabs
 import dev.tranethan.carry.ui.theme.CarryTheme
 import java.time.LocalDate
 
+private enum class Page { CUSTOM_GAME, SETTINGS }
+
 class MainActivity : ComponentActivity() {
     private val gameViewModel: GameViewModel by viewModels {
         viewModelFactory {
-            initializer { GameViewModel((this[APPLICATION_KEY] as CarryApplication).games) }
+            initializer {
+                val app = this[APPLICATION_KEY] as CarryApplication
+                GameViewModel(app.games, app.settings)
+            }
         }
     }
     private var today by mutableStateOf(LocalDate.now())
@@ -73,14 +82,22 @@ private fun CarryApp(viewModel: GameViewModel, today: LocalDate) {
     CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onBackground) {
         val games by viewModel.endedGames.collectAsState()
         val insights by viewModel.insights.collectAsState()
-        Screens(viewModel, games, insights, today)
+        val settings by viewModel.settings.collectAsState()
+        Screens(viewModel, games, insights, settings, today)
     }
 }
 
-/** @param games newest first. Null until loaded, like [insights]. */
+/** @param games newest first. Null until loaded, like [insights] and [settings]. */
 @Composable
-private fun Screens(viewModel: GameViewModel, games: List<GameRecord>?, insights: Insights?, today: LocalDate) {
+private fun Screens(
+    viewModel: GameViewModel,
+    games: List<GameRecord>?,
+    insights: Insights?,
+    settings: Settings?,
+    today: LocalDate,
+) {
     var tab by rememberSaveable { mutableStateOf(Tab.PLAY) }
+    var page by rememberSaveable { mutableStateOf<Page?>(null) }
     var openPattern by rememberSaveable { mutableStateOf<String?>(null) }
     // Null until the player ticks or unticks something. Until then the slowest three are ticked.
     var pickedIds by rememberSaveable { mutableStateOf<List<String>?>(null) }
@@ -96,12 +113,16 @@ private fun Screens(viewModel: GameViewModel, games: List<GameRecord>?, insights
         pickedIds = null
         viewModel.startTraining(patterns)
     }
+    val playCustom = { custom: CustomGame ->
+        page = null
+        viewModel.startCustom(custom)
+    }
 
     val game = viewModel.game
     val results = viewModel.results
     val detail = insights?.details?.values?.find { it.score.pattern.id == openPattern }
     when {
-        viewModel.isLoading -> Blank()
+        viewModel.isLoading || settings == null -> Blank()
 
         game != null -> GameScreen(
             game = game,
@@ -111,6 +132,8 @@ private fun Screens(viewModel: GameViewModel, games: List<GameRecord>?, insights
                 showsCalibration = false
                 viewModel.leave()
             },
+            keypadOrder = settings.keypadOrder,
+            vibrates = settings.vibrates,
         )
 
         results != null -> ResultsScreen(
@@ -119,6 +142,7 @@ private fun Screens(viewModel: GameViewModel, games: List<GameRecord>?, insights
                 when (results.mode) {
                     GameMode.QUICK_PLAY -> quickPlay()
                     GameMode.TRAINING -> train(results.trained)
+                    GameMode.CUSTOM -> results.custom?.let(playCustom)
                     GameMode.CALIBRATION -> {
                         tab = Tab.PATTERNS
                         viewModel.leave()
@@ -139,6 +163,23 @@ private fun Screens(viewModel: GameViewModel, games: List<GameRecord>?, insights
             onSkip = { showsCalibration = false },
         )
 
+        page == Page.CUSTOM_GAME -> CustomGameScreen(
+            initial = settings.custom,
+            presets = settings.presets,
+            insights = insights,
+            onPlay = playCustom,
+            onSavePreset = viewModel.settingsStore::addPreset,
+            onDeletePreset = viewModel.settingsStore::removePreset,
+            onBack = { page = null },
+        )
+
+        page == Page.SETTINGS -> SettingsScreen(
+            settings = settings,
+            onKeypadOrder = viewModel.settingsStore::setKeypadOrder,
+            onVibrates = viewModel.settingsStore::setVibrates,
+            onBack = { page = null },
+        )
+
         detail != null -> PatternDetailScreen(
             detail = detail,
             onTrain = { train(listOf(detail.score.pattern)) },
@@ -154,9 +195,11 @@ private fun Screens(viewModel: GameViewModel, games: List<GameRecord>?, insights
                         best = games.quickPlayScores().maxOrNull(),
                         insights = insights,
                         onQuickPlay = quickPlay,
+                        onCustomGame = { page = Page.CUSTOM_GAME },
                         onTrain = train,
                         onChoosePatterns = { tab = Tab.PATTERNS },
                         onCalibrate = { showsCalibration = true },
+                        onSettings = { page = Page.SETTINGS },
                         modifier = content,
                     )
 
@@ -176,7 +219,7 @@ private fun Screens(viewModel: GameViewModel, games: List<GameRecord>?, insights
                         modifier = content,
                     )
 
-                    Tab.HISTORY -> HistoryScreen(games, today, content)
+                    Tab.HISTORY -> HistoryScreen(games, today, quickPlay, content)
                 }
                 Tabs(tab, onSelect = { tab = it })
             }

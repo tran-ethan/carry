@@ -69,6 +69,13 @@ fun ResultsScreen(results: Results, onPlayAgain: () -> Unit, onDone: () -> Unit)
                 results.averageMillis?.let { Figure(secondsText(it), stringResource(R.string.on_average)) }
             }
             if (results.slowest.isNotEmpty()) Slowest(results.slowest)
+            if (results.score == 0) {
+                Text(
+                    stringResource(R.string.no_answers),
+                    Modifier.padding(top = 12.dp),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
         },
         buttons = {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -76,7 +83,7 @@ fun ResultsScreen(results: Results, onPlayAgain: () -> Unit, onDone: () -> Unit)
                 PrimaryButton(
                     stringResource(
                         when (results.mode) {
-                            GameMode.QUICK_PLAY -> R.string.play_again
+                            GameMode.QUICK_PLAY, GameMode.CUSTOM -> R.string.play_again
                             GameMode.TRAINING -> R.string.train_again
                             GameMode.CALIBRATION -> R.string.see_your_list
                         },
@@ -101,6 +108,7 @@ private fun title(results: Results): String {
         results.mode == GameMode.TRAINING -> stringResource(R.string.training_done)
         results.mode == GameMode.CALIBRATION -> stringResource(R.string.list_ready)
         results.isBest -> stringResource(R.string.best_yet)
+        results.custom?.minutes == 0 -> stringResource(R.string.all_done)
         else -> stringResource(R.string.times_up)
     }
 }

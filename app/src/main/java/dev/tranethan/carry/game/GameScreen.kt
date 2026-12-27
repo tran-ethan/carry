@@ -39,17 +39,22 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.keepScreenOn
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.tranethan.carry.R
+import dev.tranethan.carry.data.KeypadOrder
 import dev.tranethan.carry.engine.Operation
 import dev.tranethan.carry.engine.Problem
 import dev.tranethan.carry.engine.Question
@@ -71,6 +76,8 @@ fun GameScreen(
     onPause: () -> Unit,
     onResume: () -> Unit,
     onLeave: () -> Unit,
+    keypadOrder: KeypadOrder = KeypadOrder.ONE_ON_TOP,
+    vibrates: Boolean = true,
 ) {
     LaunchedEffect(game) {
         withFrameNanos {}
@@ -98,7 +105,11 @@ fun GameScreen(
         LimitFontScale(1.3f) {
             Column(Modifier.widthIn(max = 480.dp).fillMaxSize()) {
                 Header(game.score, onLeave)
-                if (game.length == null) TimeLeft(game) else QuestionsLeft(game)
+                when {
+                    game.isEndless -> TimePlayed(game)
+                    game.length == null -> TimeLeft(game)
+                    else -> QuestionsLeft(game)
+                }
                 Column(
                     Modifier.weight(1f).fillMaxWidth().padding(horizontal = 20.dp),
                     verticalArrangement = Arrangement.spacedBy(20.dp, Alignment.CenterVertically),
@@ -106,7 +117,7 @@ fun GameScreen(
                 ) {
                     when (game.phase) {
                         Game.Phase.PLAYING -> LimitFontScale(1f) {
-                            QuestionText(game.problem.toString())
+                            QuestionText(game.problem)
                             AnswerBox(game.typed)
                         }
 
@@ -116,12 +127,14 @@ fun GameScreen(
                         }
 
                         Game.Phase.FINISHED -> StoppedTitle(
-                            stringResource(if (game.length == null) R.string.times_up else R.string.all_done),
+                            stringResource(if (game.durationMillis != null) R.string.times_up else R.string.all_done),
                         )
                     }
                 }
                 Keypad(
                     keyHeight = keyHeight,
+                    order = keypadOrder,
+                    vibrates = vibrates,
                     onDigit = game::digit,
                     onClear = game::clear,
                     onDelete = game::delete,
@@ -173,6 +186,13 @@ private fun TimeLeft(game: Game) {
 }
 
 @Composable
+private fun TimePlayed(game: Game) {
+    val seconds by remember(game) { derivedStateOf { game.playedMillis / 1000 } }
+    val clock = clockText(seconds)
+    ProgressBar(game, clock, spoken = stringResource(R.string.time_played, clock))
+}
+
+@Composable
 private fun QuestionsLeft(game: Game) {
     val text = stringResource(R.string.questions_left, game.questionsLeft)
     ProgressBar(game, text, spoken = text)
@@ -192,7 +212,7 @@ private fun ProgressBar(game: Game, text: String, spoken: String) {
                 .weight(1f)
                 .height(16.dp)
                 .clip(CarryShapes.rod)
-                .background(MaterialTheme.colorScheme.surfaceVariant)
+                .background(if (game.isEndless) Color.Transparent else MaterialTheme.colorScheme.surfaceVariant)
                 .drawBehind {
                     drawRoundRect(
                         fill,
@@ -211,10 +231,26 @@ private fun ProgressBar(game: Game, text: String, spoken: String) {
 }
 
 @Composable
-private fun QuestionText(question: String) {
+private fun QuestionText(problem: Problem) {
+    val spoken = stringResource(
+        when (problem.operation) {
+            Operation.ADDITION -> R.string.spoken_addition
+            Operation.SUBTRACTION -> R.string.spoken_subtraction
+            Operation.MULTIPLICATION -> R.string.spoken_multiplication
+            Operation.DIVISION -> R.string.spoken_division
+        },
+        problem.left,
+        problem.right,
+    )
     BasicText(
-        question,
-        Modifier.height(80.dp).wrapContentHeight(unbounded = true),
+        problem.toString(),
+        Modifier
+            .height(80.dp)
+            .wrapContentHeight(unbounded = true)
+            .semantics {
+                contentDescription = spoken
+                liveRegion = LiveRegionMode.Polite
+            },
         style = CarryType.question.copy(color = MaterialTheme.colorScheme.onBackground),
         softWrap = false,
         maxLines = 1,
@@ -224,9 +260,16 @@ private fun QuestionText(question: String) {
 
 @Composable
 private fun AnswerBox(typed: String) {
+    val spoken =
+        if (typed.isEmpty()) stringResource(R.string.no_answer_yet) else stringResource(R.string.your_answer, typed)
     Row(
         Modifier
             .testTag(ANSWER_BOX_TAG)
+            .semantics(mergeDescendants = true) {
+                contentDescription = spoken
+                // Emptied by a correct answer, when the next question is what needs reading out.
+                if (typed.isNotEmpty()) liveRegion = LiveRegionMode.Polite
+            }
             .widthIn(min = 168.dp)
             .height(80.dp)
             .background(MaterialTheme.colorScheme.surface, CarryShapes.key)
@@ -241,7 +284,15 @@ private fun AnswerBox(typed: String) {
 
 @Composable
 private fun StoppedTitle(title: String) {
-    Text(title, style = CarryType.answer.copy(lineHeight = 60.sp), maxLines = 1)
+    Text(
+        title,
+        Modifier.semantics {
+            heading()
+            liveRegion = LiveRegionMode.Polite
+        },
+        style = CarryType.answer.copy(lineHeight = 60.sp),
+        maxLines = 1,
+    )
 }
 
 @Preview(widthDp = 412, heightDp = 915)

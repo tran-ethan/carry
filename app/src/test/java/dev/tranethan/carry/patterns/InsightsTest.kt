@@ -48,5 +48,11 @@ class InsightsTest {
         assertEquals(Pattern.timesTwoDigits(7), insights.slowest.first().pattern)
         assertEquals(insights.report.slow.map { it.pattern }.toSet(), insights.details.keys)
         assertTrue(insights.canCalibrate)
+        assertTrue(insights.isAnythingRanked)
+        assertEquals(emptyList<Pattern>(), insights.slowestIn(setOf(Operation.DIVISION)))
+        assertEquals(
+            Pattern.timesTwoDigits(7),
+            insights.slowestIn(setOf(Operation.DIVISION, Operation.MULTIPLICATION)).first(),
+        )
     }
 }
