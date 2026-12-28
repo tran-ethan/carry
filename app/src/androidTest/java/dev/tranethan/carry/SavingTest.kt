@@ -101,7 +101,7 @@ class SavingTest {
         rule.onNodeWithText("Keep going").performClick()
         waitFor("Your best yet")
         rule.onNodeWithText("Up from 1").assertIsDisplayed()
-        rule.onNodeWithText("4.9 s").assertIsDisplayed()
+        rule.onNodeWithText("4.9\u00A0s").assertIsDisplayed()
         rule.onNodeWithText("Done").performClick()
         rule.onNode(hasText("Quick play") and hasText("Best") and hasText("2")).assertIsDisplayed()
         val row = rule.onNodeWithText("Quick play").getUnclippedBoundsInRoot()

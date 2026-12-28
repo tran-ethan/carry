@@ -128,14 +128,14 @@ class PatternScreensTest {
     fun theDetailFits() {
         showSmallWithLargeText { PatternDetailScreen(sampleDetail, onTrain = {}, onBack = {}) }
         assertButtonFits("Train only this")
-        rule.onNode(hasText("7 × 21") and hasText("3.2 s")).performScrollTo().assertIsDisplayed()
+        rule.onNode(hasText("7 × 21") and hasText("3.2\u00A0s")).performScrollTo().assertIsDisplayed()
     }
 
     @Test
     fun trainingResultsFit() {
         showSmallWithLargeText { ResultsScreen(sampleTraining, onPlayAgain = {}, onDone = {}) }
         assertButtonFits("Train again")
-        rule.onNode(hasText("Dividing by 8") and hasText("4.0 s, no change")).performScrollTo().assertIsDisplayed()
+        rule.onNode(hasText("Dividing by 8") and hasText("4.0\u00A0s, no change")).performScrollTo().assertIsDisplayed()
         rule.onNodeWithText("152 ÷ 8 = 19").performScrollTo().assertIsDisplayed()
     }
 
@@ -160,7 +160,7 @@ class PatternScreensTest {
     fun aRodIsReadOutWithItsPattern() {
         rule.setContent { CarryTheme { ResultsScreen(sampleTraining, onPlayAgain = {}, onDone = {}) } }
         rule.onNode(
-            hasText("7 times two digits") and hasContentDescription("5.2 s, usual pace 4.1 s, before 6.1 s"),
+            hasText("7 times two digits") and hasContentDescription("5.2\u00A0s, usual pace 4.1\u00A0s, before 6.1\u00A0s"),
         ).assertIsDisplayed()
     }
 

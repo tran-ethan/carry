@@ -216,7 +216,7 @@ class TrainingFlowTest {
         rule.onNodeWithText("Keep going").performClick()
         waitFor("Train again")
         rule.onNode(hasText("faster at 7 times two digits", substring = true)).assertIsDisplayed()
-        rule.onNode(hasText("7 times two digits") and hasText(" s to ", substring = true)).assertIsDisplayed()
+        rule.onNode(hasText("7 times two digits") and hasText("\u00A0s to ", substring = true)).assertIsDisplayed()
 
         rule.onNodeWithText("Train again").performClick()
         rule.onNode(question).assertIsDisplayed()

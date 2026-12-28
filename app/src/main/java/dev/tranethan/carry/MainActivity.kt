@@ -1,5 +1,7 @@
 package dev.tranethan.carry
 
+import android.content.Context
+import android.content.res.Configuration
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
@@ -45,6 +47,7 @@ import dev.tranethan.carry.ui.Tab
 import dev.tranethan.carry.ui.Tabs
 import dev.tranethan.carry.ui.theme.CarryTheme
 import java.time.LocalDate
+import java.util.Locale
 
 private enum class Page { CUSTOM_GAME, SETTINGS }
 
@@ -58,6 +61,13 @@ class MainActivity : ComponentActivity() {
         }
     }
     private var today by mutableStateOf(LocalDate.now())
+
+    // The text is only in English. In some other languages Android would still write numbers inside it with
+    // other digits than the keypad has.
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(newBase)
+        applyOverrideConfiguration(Configuration().apply { setLocale(Locale.ENGLISH) })
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)

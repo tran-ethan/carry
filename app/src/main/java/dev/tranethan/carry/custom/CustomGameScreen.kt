@@ -294,7 +294,7 @@ private fun NumberField(number: Int?, label: String, spoken: String, modifier: M
     BasicTextField(
         value = number?.toString().orEmpty(),
         onValueChange = { text ->
-            val digits = text.filter { it in '0'..'9' }
+            val digits = text.filter { it.isDigit() }
             // Cutting it short instead would drop the last digit when one is typed in front of it.
             if (digits.length <= CustomGame.MAX_NUMBER.toString().length) onChange(digits.toIntOrNull())
         },

@@ -72,7 +72,7 @@ class CustomGameScreenTest {
         rule.onNodeWithText("9").performClick()
         rule.onNodeWithContentDescription("Second number from").performTextReplacement("20")
         rule.onNodeWithContentDescription("Second number to").performTextReplacement("3x0")
-        rule.onNodeWithText("5 min").performScrollTo().performClick()
+        rule.onNodeWithText("5\u00A0min").performScrollTo().performClick()
         rule.onNodeWithText("Play for 5 min").performClick()
         assertEquals(
             CustomGame(
@@ -112,6 +112,14 @@ class CustomGameScreenTest {
     }
 
     @Test
+    fun digitsFromAnotherKeyboardLanguageCount() {
+        rule.setContent { Screen() }
+        rule.onNodeWithContentDescription("Second number to").performTextReplacement("٣٤")
+        rule.onNodeWithText("Play for 2 min").performClick()
+        assertEquals(NumberRange(12, 34), played?.secondFactors)
+    }
+
+    @Test
     fun onlySlowPatternsThatFitTheNumbersAreMixedIn() {
         rule.setContent { Screen() }
         rule.onNodeWithText("7 times two digits, 12 times two digits").performScrollTo().assertIsDisplayed()
@@ -126,7 +134,7 @@ class CustomGameScreenTest {
         val addition = CustomGame(operations = setOf(Operation.ADDITION))
         rule.setContent { Screen(addition.copy(firstFactors = setOf(7)), presets = listOf(addition)) }
         rule.onNodeWithText("Saved").assertIsDisplayed()
-        rule.onNodeWithText("Quick play numbers; 2 min; 40% slowest patterns").assertIsSelected()
+        rule.onNodeWithText("Quick play numbers; 2\u00A0min; 40% slowest patterns").assertIsSelected()
     }
 
     @Test
@@ -141,20 +149,20 @@ class CustomGameScreenTest {
     fun aPresetSaysWhenThereAreNoSlowPatternsYet() {
         val nothingSlow = Insights(PatternReport(emptyList(), emptyList(), emptyList()))
         rule.setContent { Screen(presets = listOf(sampleCustomGame), insights = nothingSlow) }
-        rule.onNodeWithText("7, 8, 12 with 12 to 99; 2 min; 40% slowest patterns (none yet)").assertIsSelected()
+        rule.onNodeWithText("7, 8, 12 with 12 to 99; 2\u00A0min; 40% slowest patterns (none yet)").assertIsSelected()
     }
 
     @Test
     fun aPresetSaysWhenNoSlowPatternFitsItsNumbers() {
         val threes = sampleCustomGame.copy(firstFactors = setOf(3))
         rule.setContent { Screen(presets = listOf(threes)) }
-        rule.onNodeWithText("3 with 12 to 99; 2 min; 40% slowest patterns (none fit these numbers)").assertIsDisplayed()
+        rule.onNodeWithText("3 with 12 to 99; 2\u00A0min; 40% slowest patterns (none fit these numbers)").assertIsDisplayed()
     }
 
     @Test
     fun aPresetIsDescribed() {
         rule.setContent { Screen(presets = listOf(sampleCustomGame, CustomGame(minutes = 0, slowShare = 0))) }
-        rule.onNodeWithText("7, 8, 12 with 12 to 99; 2 min; 40% slowest patterns").assertIsSelected()
+        rule.onNodeWithText("7, 8, 12 with 12 to 99; 2\u00A0min; 40% slowest patterns").assertIsSelected()
         rule.onNodeWithText("Quick play numbers; no limit").performClick().assertIsSelected()
         rule.onNodeWithText("Play with no limit").performClick()
         assertEquals(CustomGame(minutes = 0, slowShare = 0), played)

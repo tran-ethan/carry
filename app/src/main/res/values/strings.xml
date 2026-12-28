@@ -19,7 +19,7 @@
     <string name="not_saved">This game could not be saved. Your phone may be out of space.</string>
     <string name="on_average">on average</string>
     <string name="slowest_this_round">Slowest this round</string>
-    <string name="seconds">%1$s s</string>
+    <string name="seconds">%1$s\u00A0s</string>
     <string name="tab_play">Play</string>
     <string name="tab_history">History</string>
     <string name="best">Best</string>
@@ -169,7 +169,7 @@
     <string name="range_to">to</string>
     <string name="range_to_spoken">%1$s to</string>
     <string name="length">Length</string>
-    <string name="minutes">%1$d min</string>
+    <string name="minutes">%1$d\u00A0min</string>
     <string name="no_limit">No limit</string>
     <string name="from_slowest">From your slowest patterns</string>
     <string name="percent">%1$d%%</string>

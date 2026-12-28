@@ -54,7 +54,7 @@ class ResultsScreenTest {
         }
         rule.onNodeWithText("Your best is 46").assertIsDisplayed()
         rule.onNodeWithText("This game could not be saved. Your phone may be out of space.").assertIsDisplayed()
-        rule.onNode(hasText("1000 ÷ 10 = 100") and hasText("10.0 s")).performScrollTo().assertIsDisplayed()
+        rule.onNode(hasText("1000 ÷ 10 = 100") and hasText("10.0\u00A0s")).performScrollTo().assertIsDisplayed()
         listOf("Play again", "Done").forEach {
             val button = rule.onNodeWithText(it).assertHeightIsAtLeast(56.dp)
             assertTrue(button.getUnclippedBoundsInRoot().bottom <= 640.dp)
