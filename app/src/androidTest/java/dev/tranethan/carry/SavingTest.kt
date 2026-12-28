@@ -68,8 +68,7 @@ class SavingTest {
     @Test
     fun aGameContinuesAfterTheAppCloses() {
         openApp()
-        waitFor("Skip and just play")
-        rule.skipCalibration()
+        waitFor("Quick play")
         rule.onNodeWithText("Quick play").performClick()
         val solved = List(3) { rule.solve() }
         closeApp()
@@ -132,8 +131,7 @@ class SavingTest {
     @Test
     fun aGameWithoutAnswersIsNotKept() {
         openApp()
-        waitFor("Skip and just play")
-        rule.skipCalibration()
+        waitFor("Quick play")
         rule.onNodeWithText("Quick play").performClick()
         rule.onNodeWithContentDescription("End game").performClick()
         rule.onNodeWithText("History").performClick()

@@ -32,11 +32,6 @@ class GameStore(private val dao: GameDao) {
 
     suspend fun unfinishedGame(): Recording? = withContext(oneAtATime) { dao.unfinishedGame()?.let(::reopen) }
 
-    /** Null when the last calibration was finished, or there was none. */
-    suspend fun calibrationToContinue(): Recording? = withContext(oneAtATime) {
-        dao.lastCalibration()?.takeIf { it.state != GameState.COMPLETE }?.let(::reopen)
-    }
-
     /** Oldest first. */
     suspend fun allAttempts(): List<AttemptRecord> = withContext(oneAtATime) { dao.allAttempts() }
 
@@ -47,7 +42,6 @@ class GameStore(private val dao: GameDao) {
         val earlierAttempts: List<Attempt>,
     ) {
         val mode = record.mode
-        val settings = record.settings
         val patterns = record.patterns
         val custom = record.custom
         val durationMillis = record.durationMillis

@@ -28,8 +28,7 @@ class GameFlowTest {
 
     @Before
     fun startQuickPlay() {
-        rule.waitUntilAtLeastOneExists(hasText("Skip and just play"), 10_000)
-        rule.skipCalibration()
+        rule.waitUntilAtLeastOneExists(hasText("Quick play"), 10_000)
         rule.onNodeWithText("Quick play").performClick()
     }
 

@@ -38,10 +38,15 @@ class SimulatedPlayer(
         )
     }
 
-    fun calibrate(seed: Long): List<Attempt> {
-        val calibration = Calibration(seed)
-        val attempts = mutableListOf<Attempt>()
-        while (true) attempts += answer(calibration.question(attempts) ?: return attempts)
+    /** Quick play as a new player gets it. */
+    fun firstGames(seed: Long, games: Int = 14): List<Attempt> {
+        val random = kotlin.random.Random(seed)
+        return (1..games).fold(emptyList()) { history, _ ->
+            val filler = GapFiller(GapFiller.answersByPattern(history), random)
+            val game = mutableListOf<Attempt>()
+            repeat(QUESTIONS_PER_GAME) { game += answer(Question(filler.next(game))) }
+            history + game
+        }
     }
 
     fun train(seed: Long, patterns: List<Pattern>, questions: Int): List<Attempt> {
@@ -52,5 +57,9 @@ class SimulatedPlayer(
     fun quickPlay(seed: Long, questions: Int): List<Attempt> {
         val generator = QuestionGenerator(kotlin.random.Random(seed))
         return List(questions) { answer(Question(generator.next())) }
+    }
+
+    companion object {
+        const val QUESTIONS_PER_GAME = 38
     }
 }

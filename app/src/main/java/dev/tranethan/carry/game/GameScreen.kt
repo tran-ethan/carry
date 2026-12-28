@@ -105,11 +105,7 @@ fun GameScreen(
         LimitFontScale(1.3f) {
             Column(Modifier.widthIn(max = 480.dp).fillMaxSize()) {
                 Header(game.score, onLeave)
-                when {
-                    game.isEndless -> TimePlayed(game)
-                    game.length == null -> TimeLeft(game)
-                    else -> QuestionsLeft(game)
-                }
+                if (game.isEndless) TimePlayed(game) else TimeLeft(game)
                 Column(
                     Modifier.weight(1f).fillMaxWidth().padding(horizontal = 20.dp),
                     verticalArrangement = Arrangement.spacedBy(20.dp, Alignment.CenterVertically),
@@ -190,12 +186,6 @@ private fun TimePlayed(game: Game) {
     val seconds by remember(game) { derivedStateOf { game.playedMillis / 1000 } }
     val clock = clockText(seconds)
     ProgressBar(game, clock, spoken = stringResource(R.string.time_played, clock))
-}
-
-@Composable
-private fun QuestionsLeft(game: Game) {
-    val text = stringResource(R.string.questions_left, game.questionsLeft)
-    ProgressBar(game, text, spoken = text)
 }
 
 @Composable

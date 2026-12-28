@@ -18,6 +18,7 @@ import dev.tranethan.carry.engine.Pattern
 import dev.tranethan.carry.engine.Problem
 import kotlinx.coroutines.flow.Flow
 
+/** Calibrations can no longer be played, but the ones already saved still count and show in the history. */
 enum class GameMode { QUICK_PLAY, TRAINING, CALIBRATION, CUSTOM }
 
 enum class GameState { UNFINISHED, COMPLETE, ENDED_EARLY }
@@ -108,14 +109,11 @@ data class AttemptRecord(
 
 @Dao
 interface GameDao {
-    @Query("SELECT * FROM game WHERE state != 'UNFINISHED' ORDER BY startedAt DESC, id DESC")
+    @Query("SELECT * FROM game WHERE state != 'UNFINISHED' OR mode = 'CALIBRATION' ORDER BY startedAt DESC, id DESC")
     fun endedGames(): Flow<List<GameRecord>>
 
-    @Query("SELECT * FROM game WHERE state = 'UNFINISHED' ORDER BY id DESC LIMIT 1")
+    @Query("SELECT * FROM game WHERE state = 'UNFINISHED' AND mode != 'CALIBRATION' ORDER BY id DESC LIMIT 1")
     fun unfinishedGame(): GameRecord?
-
-    @Query("SELECT * FROM game WHERE mode = 'CALIBRATION' ORDER BY startedAt DESC, id DESC LIMIT 1")
-    fun lastCalibration(): GameRecord?
 
     @Query("SELECT * FROM attempt WHERE gameId = :gameId ORDER BY id")
     fun attempts(gameId: Long): List<AttemptRecord>

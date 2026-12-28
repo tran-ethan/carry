@@ -205,52 +205,6 @@ class GameTest {
     }
 
     @Test
-    fun `a game with a length has no time limit and replaces interrupted questions`() {
-        val phases = mutableListOf<Phase>()
-        val game = Game(
-            clock = { now },
-            durationMillis = null,
-            length = 2,
-            onProgress = { phases += it.phase },
-        ) { attempts -> Question(first).takeIf { attempts.count { !it.excluded } < 2 } }
-        fun answer() = "602".forEach { game.digit(it.digitToInt()) }
-        game.start()
-        now += 3_600_000
-        answer()
-        assertEquals(1, game.questionsLeft)
-        assertEquals(0.5f, game.fraction, 0.001f)
-        game.pause()
-        game.resume()
-        answer()
-        assertEquals(1, game.questionsLeft)
-        assertEquals(Phase.PLAYING, game.phase)
-        answer()
-        assertEquals(0, game.questionsLeft)
-        assertEquals(Phase.FINISHED, game.phase)
-        assertEquals(3, game.score)
-        assertEquals(listOf(Phase.PLAYING, Phase.PAUSED, Phase.PLAYING, Phase.FINISHED), phases)
-    }
-
-    @Test
-    fun `a question seen before the player left does not count towards the statistics`() {
-        val earlier = Attempt(second, firstDigitMillis = 500, totalMillis = 1_000)
-        val game = Game(
-            clock = { now },
-            durationMillis = null,
-            length = 5,
-            earlierAttempts = listOf(earlier),
-            earlierPlayedMillis = 1_000,
-            startsPaused = false,
-            firstWasSeen = true,
-        ) { Question(first) }
-        assertEquals(Phase.PLAYING, game.phase)
-        game.start()
-        repeat(2) { "602".forEach { game.digit(it.digitToInt()) } }
-        assertEquals(listOf(false, true, false), game.attempts.map { it.excluded })
-        assertEquals(3, game.questionsLeft)
-    }
-
-    @Test
     fun `typing stops at six digits`() {
         type("12345678")
         assertEquals("123456", game.typed)

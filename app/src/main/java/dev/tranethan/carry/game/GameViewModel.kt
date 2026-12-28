@@ -15,7 +15,7 @@ import dev.tranethan.carry.data.SettingsStore
 import dev.tranethan.carry.data.patternsToCheck
 import dev.tranethan.carry.data.toSettings
 import dev.tranethan.carry.engine.Attempt
-import dev.tranethan.carry.engine.Calibration
+import dev.tranethan.carry.engine.GapFiller
 import dev.tranethan.carry.engine.Pattern
 import dev.tranethan.carry.engine.PatternRanker
 import dev.tranethan.carry.engine.Question
@@ -36,7 +36,6 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import kotlin.random.Random
 
 class GameViewModel(private val store: GameStore, val settingsStore: SettingsStore) : ViewModel() {
     var isLoading by mutableStateOf(true)
@@ -52,7 +51,7 @@ class GameViewModel(private val store: GameStore, val settingsStore: SettingsSto
 
     /** Null until loaded. Follows the ended games, so nothing is ranked while the player is answering. */
     val insights: StateFlow<Insights?> = endedGames.filterNotNull()
-        .map { Insights.of(it, store.allAttempts()) }
+        .map { Insights.of(store.allAttempts()) }
         .flowOn(Dispatchers.Default)
         .stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
@@ -65,7 +64,9 @@ class GameViewModel(private val store: GameStore, val settingsStore: SettingsSto
 
     init {
         viewModelScope.launch {
-            store.unfinishedGame()?.let { open(it, startsPaused = true) }
+            store.unfinishedGame()?.let {
+                open(it, startsPaused = true, answered = GapFiller.answersByPattern(it.history()))
+            }
             settings.filterNotNull().first()
             isLoading = false
         }
@@ -87,20 +88,6 @@ class GameViewModel(private val store: GameStore, val settingsStore: SettingsSto
         }
         settingsStore.setCustom(custom)
         start(store.begin(GameMode.CUSTOM, custom.durationMillis, custom.toSettings(patterns)))
-    }
-
-    /** Continues an unfinished calibration if there is one. */
-    fun startCalibration() {
-        if (isLoading) return
-        isLoading = true
-        viewModelScope.launch {
-            // Read from the store, because insights can lag behind a calibration that was just left.
-            start(
-                store.calibrationToContinue()
-                    ?: store.begin(GameMode.CALIBRATION, durationMillis = 0, settings = Random.nextLong().toString()),
-            )
-            isLoading = false
-        }
     }
 
     fun pause() {
@@ -127,39 +114,39 @@ class GameViewModel(private val store: GameStore, val settingsStore: SettingsSto
     }
 
     private fun start(recording: GameStore.Recording) {
-        open(recording, startsPaused = false)
+        open(recording, startsPaused = false, answered = insights.value?.answered.orEmpty())
         tickWhilePlaying()
     }
 
-    private fun open(recording: GameStore.Recording, startsPaused: Boolean) {
-        val isCalibration = recording.mode == GameMode.CALIBRATION
+    /** @param answered how many answers each pattern had before this game. */
+    private fun open(recording: GameStore.Recording, startsPaused: Boolean, answered: Map<Pattern, Int>) {
         this.recording = recording
         results = null
         game = Game(
             clock = SystemClock::elapsedRealtime,
             durationMillis = recording.durationMillis.takeIf { it > 0 },
-            length = Calibration.LENGTH.takeIf { isCalibration },
             earlierAttempts = recording.earlierAttempts,
             earlierPlayedMillis = recording.earlierPlayedMillis,
             startsPaused = startsPaused,
-            // A calibration asks the same question again. Other games ask a new one.
-            firstWasSeen = isCalibration && recording.earlierAttempts.isNotEmpty(),
             onProgress = recording::save,
-            nextQuestion = questions(recording),
+            nextQuestion = questions(recording, answered),
         )
     }
 
-    private fun questions(recording: GameStore.Recording): (List<Attempt>) -> Question? {
+    private fun questions(recording: GameStore.Recording, answered: Map<Pattern, Int>): (List<Attempt>) -> Question {
         val patterns = recording.patterns
         val custom = recording.custom
         return when {
-            recording.mode == GameMode.CALIBRATION -> Calibration(recording.settings?.toLongOrNull() ?: 0)::question
             custom != null -> {
                 val next = mixed(patterns, custom.slowShare / 100.0, custom.rules());
                 { next(it).copy(representative = false) }
             }
             recording.mode == GameMode.TRAINING -> mixed(patterns, Training.DEFAULT_SHARE)
-            else -> mixed(patterns, CHECKING_SHARE)
+            else -> {
+                val next = mixed(patterns, CHECKING_SHARE)
+                val filler = GapFiller(answered);
+                { attempts -> next(attempts).let { if (it.target == null) Question(filler.next(attempts)) else it } }
+            }
         }
     }
 

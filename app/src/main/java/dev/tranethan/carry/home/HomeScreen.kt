@@ -39,7 +39,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.tranethan.carry.R
 import dev.tranethan.carry.engine.Pattern
-import dev.tranethan.carry.engine.PatternScore
 import dev.tranethan.carry.patterns.Insights
 import dev.tranethan.carry.patterns.sampleReport
 import dev.tranethan.carry.patterns.slowerText
@@ -53,8 +52,8 @@ import dev.tranethan.carry.ui.theme.CarryShapes
 import dev.tranethan.carry.ui.theme.CarryTheme
 import dev.tranethan.carry.ui.theme.CarryType
 
-// Everything above the two rows when three patterns are shown.
-private val heightAboveRows = 606.dp
+// Everything above the two rows when three patterns are shown, with a second line below them for progress.
+private val heightAboveRows = 626.dp
 
 /** @param best null before the first complete game. */
 @Composable
@@ -65,7 +64,6 @@ fun HomeScreen(
     onCustomGame: () -> Unit,
     onTrain: (List<Pattern>) -> Unit,
     onChoosePatterns: () -> Unit,
-    onCalibrate: () -> Unit,
     onSettings: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -86,13 +84,16 @@ fun HomeScreen(
             ) {
                 Header(onSettings)
                 when {
-                    insights.slowest.isNotEmpty() -> Slowest(insights.slowest, onTrain, onChoosePatterns)
-                    insights.canCalibrate -> {
+                    insights.slowest.isNotEmpty() -> Slowest(insights, onTrain, onChoosePatterns)
+                    !insights.isEverythingRanked -> {
                         Headline(stringResource(R.string.home_title))
-                        PrimaryButton(
-                            stringResource(R.string.find_what_slows_you),
-                            onCalibrate,
-                            Modifier.padding(top = 28.dp).fillMaxWidth(),
+                        Text(
+                            if (insights.isAnythingRanked) {
+                                progressText(insights) + " " + stringResource(R.string.no_slow_patterns_yet)
+                            } else {
+                                stringResource(R.string.how_ranking_works)
+                            },
+                            Modifier.padding(top = 12.dp),
                         )
                     }
                     else -> {
@@ -194,7 +195,12 @@ private fun Headline(text: String) {
 }
 
 @Composable
-private fun Slowest(slowest: List<PatternScore>, onTrain: (List<Pattern>) -> Unit, onChoosePatterns: () -> Unit) {
+private fun progressText(insights: Insights) =
+    stringResource(R.string.ranked_so_far, insights.rankedCount, Pattern.all.size)
+
+@Composable
+private fun Slowest(insights: Insights, onTrain: (List<Pattern>) -> Unit, onChoosePatterns: () -> Unit) {
+    val slowest = insights.slowest
     Headline(
         stringResource(
             when (slowest.size) {
@@ -217,7 +223,11 @@ private fun Slowest(slowest: List<PatternScore>, onTrain: (List<Pattern>) -> Uni
             )
         }
         Text(
-            stringResource(R.string.rod_legend),
+            if (insights.isEverythingRanked) {
+                stringResource(R.string.rod_legend)
+            } else {
+                stringResource(R.string.rod_legend) + " " + progressText(insights)
+            },
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             style = CarryType.small,
         )
@@ -231,5 +241,5 @@ private fun Slowest(slowest: List<PatternScore>, onTrain: (List<Pattern>) -> Uni
 @Preview(widthDp = 412, heightDp = 835)
 @Composable
 private fun HomeScreenPreview() {
-    CarryTheme { HomeScreen(best = 46, Insights(sampleReport), {}, {}, {}, {}, {}, {}) }
+    CarryTheme { HomeScreen(best = 46, Insights(sampleReport), {}, {}, {}, {}, {}) }
 }

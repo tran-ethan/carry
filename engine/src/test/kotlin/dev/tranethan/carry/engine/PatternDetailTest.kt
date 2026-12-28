@@ -55,7 +55,7 @@ class PatternDetailTest {
     private fun causesNamed(vararg extra: Pair<Pattern, Double>): List<Pattern?> = (1L..150L).map { seed ->
         val weak = Pattern.timesTwoDigits(3 + (seed % 7).toInt())
         val player = SimulatedPlayer(seed, mapOf(weak to 0.4, *extra))
-        explain(player.calibrate(seed) + player.quickPlay(seed, 400), weak)!!.cause?.pattern
+        explain(player.firstGames(seed) + player.quickPlay(seed, 400), weak)!!.cause?.pattern
     }
 
     @Test

@@ -4,6 +4,9 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.SemanticsActions
@@ -20,9 +23,7 @@ import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import dev.tranethan.carry.calibration.CalibrationScreen
-import dev.tranethan.carry.data.GameMode
-import dev.tranethan.carry.engine.Calibration
+import dev.tranethan.carry.engine.Pattern
 import dev.tranethan.carry.engine.PatternReport
 import dev.tranethan.carry.home.HomeScreen
 import dev.tranethan.carry.patterns.Insights
@@ -30,7 +31,6 @@ import dev.tranethan.carry.patterns.PatternDetailScreen
 import dev.tranethan.carry.patterns.PatternsScreen
 import dev.tranethan.carry.patterns.sampleDetail
 import dev.tranethan.carry.patterns.sampleReport
-import dev.tranethan.carry.results.Results
 import dev.tranethan.carry.results.ResultsScreen
 import dev.tranethan.carry.results.sampleTraining
 import dev.tranethan.carry.ui.Tab
@@ -69,16 +69,8 @@ class PatternScreensTest {
     }
 
     @Test
-    fun calibrationFits() {
-        showSmallWithLargeText { CalibrationScreen(Calibration.LENGTH, onStart = {}, onSkip = {}) }
-        assertButtonFits("Start")
-        assertButtonFits("Skip and just play")
-        rule.onNodeWithText("About 13 minutes", substring = true).performScrollTo().assertIsDisplayed()
-    }
-
-    @Test
     fun homeFits() {
-        showSmallWithLargeText { HomeScreen(best = 46, insights, {}, {}, {}, {}, {}, {}) }
+        showSmallWithLargeText { HomeScreen(best = 46, insights, {}, {}, {}, {}, {}) }
         rule.onNodeWithText("Choose different patterns").performScrollTo().assertIsDisplayed()
         assertButtonFits("Custom game")
         rule.onNode(hasText("Quick play") and hasText("46")).assertIsDisplayed()
@@ -86,32 +78,49 @@ class PatternScreensTest {
 
     @Test
     fun homeShowsTheNumberItsListIsSortedBy() {
-        rule.setContent { CarryTheme { HomeScreen(best = 46, insights, {}, {}, {}, {}, {}, {}) } }
+        rule.setContent { CarryTheme { HomeScreen(best = 46, insights, {}, {}, {}, {}, {}) } }
         rule.onNodeWithText("These three slow you down the most").assertIsDisplayed()
         rule.onNode(hasText("7 times two digits") and hasText("49% slower")).assertIsDisplayed()
         rule.onNode(hasText("Dividing by 8") and hasText("21% slower")).assertIsDisplayed()
     }
 
     @Test
+    fun homeSaysHowMuchIsRanked() {
+        var shown by mutableStateOf(Insights(PatternReport(emptyList(), emptyList(), Pattern.all)))
+        rule.setContent { CarryTheme { HomeScreen(best = null, shown, {}, {}, {}, {}, {}) } }
+        rule.onNodeWithText("The first results take two or three games.", substring = true).assertIsDisplayed()
+
+        shown = Insights(PatternReport(emptyList(), sampleReport.onPace, sampleReport.needsMore))
+        rule.onNodeWithText("9 of 31 patterns ranked so far. Nothing has slowed you down so far.").assertIsDisplayed()
+
+        shown = insights
+        rule.onNodeWithText("15 of 31 patterns ranked so far.", substring = true).assertIsDisplayed()
+
+        shown = Insights(sampleReport.copy(needsMore = emptyList()))
+        rule.onNodeWithText("ranked so far", substring = true).assertDoesNotExist()
+    }
+
+    @Test
     fun onePatternIsTrainedAsThisOne() {
         val one = insights.slowest.take(1).map { it.pattern }
-        rule.setContent { CarryTheme { PatternsScreen(insights, one, {}, {}, {}, {}) } }
+        rule.setContent { CarryTheme { PatternsScreen(insights, one, {}, {}, {}) } }
         rule.onNodeWithText("Train this one").assertIsDisplayed()
     }
 
     @Test
     fun theListFits() {
-        showSmallWithLargeText { PatternsScreen(insights, insights.slowest.map { it.pattern }, {}, {}, {}, {}) }
+        showSmallWithLargeText { PatternsScreen(insights, insights.slowest.map { it.pattern }, {}, {}, {}) }
         assertButtonFits("Train these 3")
         rule.onNodeWithContentDescription("Train Adding a number ending in 8")
             .performScrollTo().assertIsDisplayed().assertHeightIsAtLeast(48.dp)
-        rule.onNodeWithText("9 other patterns are on pace. 3 need more questions before they can be ranked.")
+        rule.onNodeWithText("9 other patterns are on pace. 3 need more questions before they can be ranked. " +
+            "Quick play fills these in as you go.")
             .performScrollTo().assertIsDisplayed()
     }
 
     @Test
     fun patternNamesOnlyBreakBetweenWords() {
-        showSmallWithLargeText { PatternsScreen(insights, emptyList(), {}, {}, {}, {}) }
+        showSmallWithLargeText { PatternsScreen(insights, emptyList(), {}, {}, {}) }
         sampleReport.slow.map { it.pattern.name }.forEach { name ->
             val lines = linesOf(name)
             assertTrue("$lines", lines.dropLast(1).all { it.endsWith(" ") })
@@ -140,23 +149,6 @@ class PatternScreensTest {
     }
 
     @Test
-    fun theButtonsAfterACalibrationAreTheSameHeight() {
-        val results = Results(emptyList(), previousBest = null, mode = GameMode.CALIBRATION)
-        rule.setContent {
-            CarryTheme { Box(Modifier.size(360.dp, 640.dp)) { ResultsScreen(results, onPlayAgain = {}, onDone = {}) } }
-        }
-        val done = rule.onNodeWithText("Done").getUnclippedBoundsInRoot()
-        val list = rule.onNodeWithText("See your list").getUnclippedBoundsInRoot()
-        assertEquals(done.bottom - done.top, list.bottom - list.top)
-    }
-
-    @Test
-    fun oneQuestionLeftIsNotPlural() {
-        rule.setContent { CarryTheme { CalibrationScreen(questionsLeft = 1, onStart = {}, onSkip = {}) } }
-        rule.onNodeWithText("1 more question to find what slows you down").assertIsDisplayed()
-    }
-
-    @Test
     fun aRodIsReadOutWithItsPattern() {
         rule.setContent { CarryTheme { ResultsScreen(sampleTraining, onPlayAgain = {}, onDone = {}) } }
         rule.onNode(
@@ -167,9 +159,9 @@ class PatternScreensTest {
     @Test
     fun aPlayerWithNothingSlowIsNotAskedToTrain() {
         val report = PatternReport(slow = emptyList(), onPace = sampleReport.onPace, needsMore = emptyList())
-        rule.setContent { CarryTheme { PatternsScreen(Insights(report), emptyList(), {}, {}, {}, {}) } }
+        rule.setContent { CarryTheme { PatternsScreen(Insights(report), emptyList(), {}, {}, {}) } }
         rule.onNodeWithText("You are at your usual pace on every pattern.").assertIsDisplayed()
         rule.onNodeWithText("9 patterns are on pace.").assertIsDisplayed()
-        rule.onNodeWithText("Find what slows you down").assertDoesNotExist()
+        rule.onNodeWithText("Quick play fills these in", substring = true).assertDoesNotExist()
     }
 }

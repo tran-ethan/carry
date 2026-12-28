@@ -51,8 +51,7 @@ class CustomGameFlowTest {
     @Before
     fun openHome() {
         openApp()
-        waitFor("Skip and just play")
-        rule.skipCalibration()
+        waitFor("Quick play")
     }
 
     @After
@@ -129,8 +128,7 @@ class CustomGameFlowTest {
         closeApp()
 
         openApp()
-        waitFor("Skip and just play")
-        rule.skipCalibration()
+        waitFor("Quick play")
         rule.onNodeWithText("Custom game").performClick()
         rule.onNodeWithText("Play for 2 min").assertIsDisplayed()
         rule.onNode(hasText("Multiplication") and isSelectable()).performClick().assertIsSelected()

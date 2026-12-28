@@ -82,11 +82,7 @@ fun ResultsScreen(results: Results, onPlayAgain: () -> Unit, onDone: () -> Unit)
                 SecondaryButton(stringResource(R.string.done), onDone, Modifier.weight(1f))
                 PrimaryButton(
                     stringResource(
-                        when (results.mode) {
-                            GameMode.QUICK_PLAY, GameMode.CUSTOM -> R.string.play_again
-                            GameMode.TRAINING -> R.string.train_again
-                            GameMode.CALIBRATION -> R.string.see_your_list
-                        },
+                        if (results.mode == GameMode.TRAINING) R.string.train_again else R.string.play_again,
                     ),
                     onPlayAgain,
                     Modifier.weight(2f),
@@ -106,7 +102,6 @@ private fun title(results: Results): String {
             gain.pattern.name.replaceFirstChar { it.lowercase() },
         )
         results.mode == GameMode.TRAINING -> stringResource(R.string.training_done)
-        results.mode == GameMode.CALIBRATION -> stringResource(R.string.list_ready)
         results.isBest -> stringResource(R.string.best_yet)
         results.custom?.minutes == 0 -> stringResource(R.string.all_done)
         else -> stringResource(R.string.times_up)

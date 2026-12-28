@@ -4,8 +4,11 @@ import android.app.LocaleManager
 import android.os.Build
 import android.os.LocaleList
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import org.junit.Assume.assumeTrue
@@ -27,8 +30,11 @@ class LanguageTest {
     val rule = createAndroidComposeRule<MainActivity>()
 
     @Test
-    fun numbersInTextHaveTheSameDigitsAsTheKeypad() =
-        rule.waitUntilAtLeastOneExists(hasText("210 questions", substring = true), 10_000)
+    fun numbersInTextHaveTheSameDigitsAsTheKeypad() {
+        rule.waitUntilAtLeastOneExists(hasText("Patterns"), 10_000)
+        rule.onNodeWithText("Patterns").performClick()
+        rule.onNodeWithText("31 patterns need more questions", substring = true).assertIsDisplayed()
+    }
 }
 
 class AppLanguage(private val tag: String) : ExternalResource() {

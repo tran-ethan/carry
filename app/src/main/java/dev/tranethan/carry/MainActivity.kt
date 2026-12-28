@@ -26,7 +26,6 @@ import androidx.compose.ui.Modifier
 import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.APPLICATION_KEY
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
-import dev.tranethan.carry.calibration.CalibrationScreen
 import dev.tranethan.carry.custom.CustomGame
 import dev.tranethan.carry.custom.CustomGameScreen
 import dev.tranethan.carry.data.GameMode
@@ -113,13 +112,7 @@ private fun Screens(
     var openPattern by rememberSaveable { mutableStateOf<String?>(null) }
     // Null until the player ticks or unticks something. Until then the slowest three are ticked.
     var pickedIds by rememberSaveable { mutableStateOf<List<String>?>(null) }
-    // Null until the player starts or skips. Until then only a new player sees it.
-    var showsCalibration by rememberSaveable { mutableStateOf<Boolean?>(null) }
 
-    val quickPlay = {
-        showsCalibration = false
-        viewModel.startQuickPlay()
-    }
     val train = { patterns: List<Pattern> ->
         openPattern = null
         pickedIds = null
@@ -140,10 +133,7 @@ private fun Screens(
             game = game,
             onPause = viewModel::pause,
             onResume = viewModel::resume,
-            onLeave = {
-                showsCalibration = false
-                viewModel.leave()
-            },
+            onLeave = viewModel::leave,
             keypadOrder = settings.keypadOrder,
             vibrates = settings.vibrates,
         )
@@ -152,28 +142,15 @@ private fun Screens(
             results = results,
             onPlayAgain = {
                 when (results.mode) {
-                    GameMode.QUICK_PLAY -> quickPlay()
+                    GameMode.QUICK_PLAY, GameMode.CALIBRATION -> viewModel.startQuickPlay()
                     GameMode.TRAINING -> train(results.trained)
                     GameMode.CUSTOM -> results.custom?.let(playCustom)
-                    GameMode.CALIBRATION -> {
-                        tab = Tab.PATTERNS
-                        viewModel.leave()
-                    }
                 }
             },
             onDone = viewModel::leave,
         )
 
         games == null || insights == null -> Blank()
-
-        showsCalibration ?: games.isEmpty() -> CalibrationScreen(
-            questionsLeft = insights.calibrationLeft,
-            onStart = {
-                showsCalibration = false
-                viewModel.startCalibration()
-            },
-            onSkip = { showsCalibration = false },
-        )
 
         page == Page.CUSTOM_GAME -> CustomGameScreen(
             initial = settings.custom,
@@ -206,11 +183,10 @@ private fun Screens(
                     Tab.PLAY -> HomeScreen(
                         best = games.quickPlayScores().maxOrNull(),
                         insights = insights,
-                        onQuickPlay = quickPlay,
+                        onQuickPlay = viewModel::startQuickPlay,
                         onCustomGame = { page = Page.CUSTOM_GAME },
                         onTrain = train,
                         onChoosePatterns = { tab = Tab.PATTERNS },
-                        onCalibrate = { showsCalibration = true },
                         onSettings = { page = Page.SETTINGS },
                         modifier = content,
                     )
@@ -227,11 +203,10 @@ private fun Screens(
                         onPick = { patterns -> pickedIds = ArrayList(patterns.map { it.id }) },
                         onOpen = { openPattern = it.id },
                         onTrain = train,
-                        onCalibrate = { showsCalibration = true },
                         modifier = content,
                     )
 
-                    Tab.HISTORY -> HistoryScreen(games, today, quickPlay, content)
+                    Tab.HISTORY -> HistoryScreen(games, today, viewModel::startQuickPlay, content)
                 }
                 Tabs(tab, onSelect = { tab = it })
             }

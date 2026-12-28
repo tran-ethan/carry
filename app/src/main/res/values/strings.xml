@@ -1,6 +1,8 @@
 <resources>
     <string name="app_name">Carry</string>
     <string name="home_title">How many can you solve in two minutes?</string>
+    <string name="how_ranking_works">Quick play also finds what slows you down. The first results take two or three games.</string>
+    <string name="ranked_so_far">%1$d of %2$d patterns ranked so far.</string>
     <string name="quick_play">Quick play</string>
     <string name="quick_play_summary">2 min, all four operations</string>
     <string name="solved">solved</string>
@@ -38,12 +40,10 @@
     <string name="today">Today</string>
     <string name="yesterday">Yesterday</string>
     <string name="all_done">All done</string>
-    <string name="questions_left">%1$d left</string>
     <string name="tab_patterns">Patterns</string>
     <string name="training">Training</string>
     <string name="calibration">Finding your slowest patterns</string>
     <string name="every_kind_of_sum">Every kind of sum</string>
-    <string name="not_finished_yet">Not finished yet</string>
     <string name="pattern_and_more">%1$s and %2$d more</string>
 
     <string name="rod_spoken">%1$s, usual pace %2$s</string>
@@ -55,7 +55,6 @@
     <string name="three_slow_most">These three slow you down the most</string>
     <string name="rod_legend">Grey is your usual pace. Blue is the extra time.</string>
     <string name="choose_different">Choose different patterns</string>
-    <string name="find_what_slows_you">Find what slows you down</string>
     <string name="nothing_slows_you">Nothing is slowing you down</string>
     <string name="all_on_pace">You are at your usual pace on every pattern.</string>
     <string name="train_one">Train this one</string>
@@ -65,9 +64,9 @@
     <string name="rod_legend_size">Grey is your usual pace for problems this size. Blue is the extra time.</string>
     <string name="no_slow_patterns_yet">Nothing has slowed you down so far.</string>
     <string name="nothing_ranked_yet">Your slowest patterns will show up here once you have answered some questions.</string>
+    <string name="quick_play_ranks">Quick play fills these in as you go.</string>
     <string name="tick_a_pattern">Tick a pattern to train it</string>
     <string name="train_pattern">Train %1$s</string>
-    <string name="rank_the_rest">Rank them all now</string>
     <plurals name="others_on_pace">
         <item quantity="one">%1$d other pattern is on pace.</item>
         <item quantity="other">%1$d other patterns are on pace.</item>
@@ -111,19 +110,6 @@
     <string name="when_it_does_not">When it doesn’t</string>
     <string name="when_it_is_not">When it isn’t</string>
 
-    <string name="calibration_title">%1$d questions to find what slows you down</string>
-    <plurals name="calibration_title_left">
-        <item quantity="one">%1$d more question to find what slows you down</item>
-        <item quantity="other">%1$d more questions to find what slows you down</item>
-    </plurals>
-    <string name="calibration_why">They cover every kind of sum evenly, so your list is ready today. From normal games alone it would take 9 or more.</string>
-    <plurals name="calibration_time">
-        <item quantity="one">About %1$d minute. You can pause and come back.</item>
-        <item quantity="other">About %1$d minutes. You can pause and come back.</item>
-    </plurals>
-    <string name="start">Start</string>
-    <string name="skip">Skip and just play</string>
-
     <string name="faster_at">You’re %1$s faster at %2$s</string>
     <string name="training_done">Training done</string>
     <string name="before_to_after">%1$s to %2$s</string>
@@ -131,8 +117,6 @@
     <string name="outline_legend">The outline is time you won back. We’ll mix a few of these into your next games to check it lasts.</string>
     <string name="mixed_into_next">We’ll mix a few of these into your next games.</string>
     <string name="train_again">Train again</string>
-    <string name="list_ready">Your list is ready</string>
-    <string name="see_your_list">See your list</string>
 
     <string name="no_answers">Solve a few and the ones that took you longest will show up here.</string>
     <string name="start_quick_play">Start Quick play</string>

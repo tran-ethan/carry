@@ -18,7 +18,7 @@ class PatternChangeTest {
         (1L..150L).flatMap { seed ->
             val weak = Pattern.all.shuffled(Random(seed)).take(3)
             val player = SimulatedPlayer(seed, weak.associateWith { before })
-            val history = player.calibrate(seed) + player.quickPlay(seed, games * 38)
+            val history = player.firstGames(seed) + player.quickPlay(seed, games * 38)
             val picked = PatternRanker.rank(history).slow.take(3).map { it.pattern }
             if (picked.isEmpty()) return@flatMap emptyList()
             val game = SimulatedPlayer(seed + 5_000, weak.associateWith { after }).train(seed, picked, 38)

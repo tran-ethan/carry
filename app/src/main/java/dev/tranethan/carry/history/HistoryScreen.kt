@@ -157,12 +157,10 @@ private fun GameRow(game: GameRecord) {
 
 @Composable
 private fun summary(game: GameRecord): String {
-    val endedEarly = game.state == GameState.ENDED_EARLY
+    val endedEarly = game.state != GameState.COMPLETE
     val patterns = game.patterns
     val custom = game.custom
     return when {
-        game.mode == GameMode.CALIBRATION ->
-            stringResource(if (endedEarly) R.string.not_finished_yet else R.string.every_kind_of_sum)
         custom != null -> {
             val summary = customSummary(if (patterns.isEmpty()) custom.copy(slowShare = 0) else custom)
             if (endedEarly) {
@@ -172,6 +170,7 @@ private fun summary(game: GameRecord): String {
             }
         }
         endedEarly -> stringResource(R.string.ended_early, clockText(game.playedMillis / 1000))
+        game.mode == GameMode.CALIBRATION -> stringResource(R.string.every_kind_of_sum)
         game.mode == GameMode.QUICK_PLAY || patterns.isEmpty() -> stringResource(R.string.quick_play_summary)
         patterns.size == 1 -> patterns.single().name
         else -> stringResource(R.string.pattern_and_more, patterns.first().name, patterns.size - 1)

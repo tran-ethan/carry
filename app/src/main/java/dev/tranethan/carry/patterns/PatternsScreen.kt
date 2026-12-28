@@ -48,7 +48,6 @@ import dev.tranethan.carry.ui.ButtonNote
 import dev.tranethan.carry.ui.PrimaryButton
 import dev.tranethan.carry.ui.RodRow
 import dev.tranethan.carry.ui.RodTimes
-import dev.tranethan.carry.ui.TextLink
 import dev.tranethan.carry.ui.longestMillis
 import dev.tranethan.carry.ui.theme.CarryShapes
 import dev.tranethan.carry.ui.theme.CarryTheme
@@ -65,7 +64,6 @@ fun PatternsScreen(
     onPick: (List<Pattern>) -> Unit,
     onOpen: (Pattern) -> Unit,
     onTrain: (List<Pattern>) -> Unit,
-    onCalibrate: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val slow = insights.report.slow
@@ -91,8 +89,8 @@ fun PatternsScreen(
                         stringResource(
                             when {
                                 !insights.isAnythingRanked -> R.string.nothing_ranked_yet
-                                insights.canCalibrate -> R.string.no_slow_patterns_yet
-                                else -> R.string.all_on_pace
+                                insights.isEverythingRanked -> R.string.all_on_pace
+                                else -> R.string.no_slow_patterns_yet
                             },
                         ),
                     )
@@ -118,17 +116,14 @@ fun PatternsScreen(
                 }
             }
             Others(insights.report)
-            if (slow.isNotEmpty() && insights.canCalibrate) {
-                TextLink(stringResource(R.string.rank_the_rest), onCalibrate, Modifier.padding(horizontal = 8.dp))
-            }
         }
-        Box(Modifier.fillMaxWidth().padding(start = 20.dp, top = 8.dp, end = 20.dp, bottom = 16.dp)) {
-            when {
-                slow.isEmpty() -> if (insights.canCalibrate) {
-                    PrimaryButton(stringResource(R.string.find_what_slows_you), onCalibrate, Modifier.fillMaxWidth())
+        if (slow.isNotEmpty()) {
+            Box(Modifier.fillMaxWidth().padding(start = 20.dp, top = 8.dp, end = 20.dp, bottom = 16.dp)) {
+                if (picked.isEmpty()) {
+                    ButtonNote(stringResource(R.string.tick_a_pattern))
+                } else {
+                    PrimaryButton(trainText(picked.size), { onTrain(picked) }, Modifier.fillMaxWidth())
                 }
-                picked.isEmpty() -> ButtonNote(stringResource(R.string.tick_a_pattern))
-                else -> PrimaryButton(trainText(picked.size), { onTrain(picked) }, Modifier.fillMaxWidth())
             }
         }
     }
@@ -211,6 +206,7 @@ private fun Others(report: PatternReport) {
             val text = if (onPace == 0) R.plurals.patterns_need_more else R.plurals.need_more
             pluralStringResource(text, needMore, needMore)
         },
+        if (needMore == 0) null else stringResource(R.string.quick_play_ranks),
     )
     if (sentences.isEmpty()) return
     Column(Modifier.padding(start = 20.dp, top = 14.dp, end = 20.dp)) {
@@ -241,6 +237,6 @@ internal val sampleReport = PatternReport(
 private fun PatternsScreenPreview() {
     CarryTheme {
         val insights = Insights(sampleReport)
-        PatternsScreen(insights, insights.slowest.map { it.pattern }, {}, {}, {}, {})
+        PatternsScreen(insights, insights.slowest.map { it.pattern }, {}, {}, {})
     }
 }

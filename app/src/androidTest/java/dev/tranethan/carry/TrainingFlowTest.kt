@@ -13,23 +13,18 @@ import androidx.test.core.app.ActivityScenario
 import androidx.test.espresso.Espresso.pressBack
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import dev.tranethan.carry.data.AttemptRecord
-import dev.tranethan.carry.data.GameDao
 import dev.tranethan.carry.data.GameMode
 import dev.tranethan.carry.data.GameRecord
 import dev.tranethan.carry.data.GameState
-import dev.tranethan.carry.data.GameStore
 import dev.tranethan.carry.data.toSettings
 import dev.tranethan.carry.engine.Attempt
-import dev.tranethan.carry.engine.Calibration
 import dev.tranethan.carry.engine.Operation
 import dev.tranethan.carry.engine.Pattern
 import dev.tranethan.carry.engine.Problem
-import dev.tranethan.carry.game.Game
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -81,99 +76,33 @@ class TrainingFlowTest {
         runBlocking { database.store.endedGames.first { it.size == count } }
 
     @Test
-    fun aCalibrationCanBeLeftAndContinued() {
+    fun quickPlayAsksForWhatIsNotRankedYet() {
         openApp()
-        waitFor("210 questions to find what slows you down")
-        rule.onNodeWithText("Start").performClick()
-        waitFor("210 left")
-        repeat(2) { rule.solve() }
-        rule.onNodeWithText("208 left").assertIsDisplayed()
-        val seen = rule.currentProblem()
-        rule.onNodeWithContentDescription("End game").performClick()
-
-        waitFor("Find what slows you down")
-        rule.onNodeWithText("Find what slows you down").performClick()
-        waitFor("208 more questions to find what slows you down")
-        rule.onNodeWithText("Keep going").performClick()
-        waitFor("208 left")
-        assertEquals(seen, rule.solve())
-        rule.onNodeWithText("208 left").assertIsDisplayed()
-        rule.solve()
-        rule.onNodeWithText("207 left").assertIsDisplayed()
-        rule.onNodeWithContentDescription("End game").performClick()
-
-        val game = endedGames(1).single()
-        assertEquals(GameMode.CALIBRATION, game.mode)
-        assertEquals(4, game.score)
-        assertEquals(listOf(false, false, true, false), database.dao.attempts(game.id).map { it.excluded })
-    }
-
-    @Test
-    fun aNewPlayerWhoReopensAndLeavesDoesNotSeeTheIntroAgain() {
-        database.dao.save(
-            game(GameMode.CALIBRATION, GameState.UNFINISHED, settings = "4", playedMillis = 8_000),
-            times(3, 2, 4_000),
-        )
-        val dao = database.dao
-        database.store = GameStore(
-            object : GameDao by dao {
-                override fun save(game: GameRecord, newAttempts: List<AttemptRecord>): Long {
-                    Thread.sleep(500)
-                    return dao.save(game, newAttempts)
-                }
-            },
-        )
-        openApp()
-        waitFor("Paused")
-        rule.onNodeWithContentDescription("End game").performClick()
-        rule.onNodeWithText("Skip and just play").assertDoesNotExist()
         waitFor("Quick play")
-    }
-
-    @Test
-    fun aCalibrationThatWasJustLeftIsContinued() {
-        val store = database.store
-        val attempts = times(3, 2, 4_000).map { it.toAttempt() }
-        store.begin(GameMode.CALIBRATION, durationMillis = 0, settings = "4").save(
-            Game(clock = { 0 }, durationMillis = null, length = Calibration.LENGTH, earlierAttempts = attempts) {
-                Calibration(4).question(it)
-            },
-            leaving = true,
-        )
-        val continued = runBlocking { store.calibrationToContinue()!! }
-        assertEquals("4", continued.settings)
-        assertEquals(attempts, continued.earlierAttempts)
-
-        database.dao.save(game(GameMode.CALIBRATION, GameState.COMPLETE, settings = "5"), times(3, 2, 4_000))
-        assertNull(runBlocking { store.calibrationToContinue() })
-    }
-
-    @Test
-    fun finishingACalibrationLeadsToTheRankedList() {
-        val calibration = Calibration(4)
-        val attempts = mutableListOf<Attempt>()
-        while (attempts.size < Calibration.LENGTH - 1) {
-            val problem = calibration.question(attempts)!!.problem
-            val millis = if (times7.matches(problem)) 8_000L else 4_000L
-            attempts += Attempt(problem, millis / 2, millis)
+        rule.onNodeWithText("Quick play").performClick()
+        val numbers = List(12) { rule.solve() }.mapNotNull {
+            when (it.operation) {
+                Operation.MULTIPLICATION -> it.left
+                Operation.DIVISION -> it.right
+                else -> null
+            }
         }
+        assertTrue("$numbers", numbers.all { it in listOf(7, 8, 12) })
+    }
+
+    @Test
+    fun aCalibrationFromBeforeStillCountsAndIsNotContinued() {
         database.dao.save(
-            game(GameMode.CALIBRATION, GameState.UNFINISHED, settings = "4"),
-            attempts.map(::AttemptRecord),
+            game(GameMode.CALIBRATION, GameState.UNFINISHED, settings = "4", playedMillis = 65_000),
+            (2..9).flatMap { times(it, 10, if (it == 7) 7_000 else 4_000) },
         )
         openApp()
-        waitFor("Paused")
-        rule.onNodeWithText("Keep going").performClick()
-        // The question on screen when the app closed does not count, so one more replaces it.
-        rule.solve()
-        rule.onNodeWithText("1 left").assertIsDisplayed()
-        rule.solve()
-        rule.onNodeWithText("All done").assertIsDisplayed()
-        waitFor("Your list is ready")
-        rule.onNodeWithText("See your list").performClick()
-        waitFor("Slowest patterns")
-        rule.onNodeWithContentDescription("Train 7 times two digits").assertIsOn()
-        assertEquals(GameState.COMPLETE, endedGames(1).single().state)
+        waitFor("Choose different patterns")
+        rule.onNodeWithText("Paused").assertDoesNotExist()
+        rule.onNode(hasText("7 times two digits")).assertIsDisplayed()
+        rule.onNodeWithText("History").performClick()
+        rule.onNodeWithText("Finding your slowest patterns").assertIsDisplayed()
+        rule.onNode(hasText("Ended after 1:05")).assertIsDisplayed()
     }
 
     @Test
