@@ -111,6 +111,7 @@ Minimal and quiet: white, grey and near-black, with one colour. The muted blue o
 
 Colours, text styles and shapes are in `app/src/main/java/dev/tranethan/carry/ui/theme`. Use those instead of new values.
 
+- **App icon:** a C drawn like a timer ring, with a blue end for the extra time. `app/src/main/ic_launcher-playstore.png` is the same drawing for the Play Store, so change both together.
 - **Font:** Gabarito, bundled. Never use a font with a slashed zero.
 - **Layout:** side margin 20dp, spacing 4, 8, 12, 16, 20, 28 or 40. No shadows.
 - **Sizes:** buttons 56dp high, nothing tappable under 48dp. Every screen must work at 360 x 640 dp with text at 200%.
