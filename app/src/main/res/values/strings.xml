@@ -40,6 +40,11 @@
     <string name="ended_early">Ended after %1$s</string>
     <string name="every_question">Every question, slowest first</string>
     <string name="back_to_history">Back to history</string>
+    <string name="delete">Delete</string>
+    <string name="delete_game">Delete game</string>
+    <string name="delete_game_title">Delete this game?</string>
+    <string name="delete_game_warning">Its questions will stop counting towards your pattern ranking. This can’t be undone.</string>
+    <string name="keep_game">Keep it</string>
     <string name="today">Today</string>
     <string name="yesterday">Yesterday</string>
     <string name="all_done">All done</string>
@@ -194,4 +199,14 @@
     <string name="one_on_top">1 2 3 on top</string>
     <string name="seven_on_top">7 8 9 on top</string>
     <string name="vibrate">Vibrate on each key</string>
+    <string name="delete_history">Delete all history</string>
+    <string name="delete_history_about">Start again from nothing, with calibration.</string>
+    <string name="delete_history_title">Delete all history?</string>
+    <plurals name="delete_history_warning">
+        <item quantity="one">You will lose your whole history: %1$d game, your scores and your pattern ranking. Settings and presets stay.</item>
+        <item quantity="other">You will lose your whole history: %1$d games, your scores and your pattern ranking. Settings and presets stay.</item>
+    </plurals>
+    <string name="cannot_be_undone">I understand this can’t be undone</string>
+    <string name="tick_to_delete">Tick the box to delete</string>
+    <string name="keep_history">Keep my history</string>
 </resources>

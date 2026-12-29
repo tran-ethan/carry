@@ -39,6 +39,20 @@ class GameStore(private val dao: GameDao) {
     suspend fun attempts(game: GameRecord): List<Attempt> =
         withContext(oneAtATime) { dao.attempts(game.id).map { it.toAttempt() } }
 
+    fun delete(game: GameRecord) = delete { dao.delete(game.id) }
+
+    fun deleteAll() = delete { dao.deleteAll() }
+
+    private fun delete(block: () -> Unit) {
+        scope.launch {
+            try {
+                block()
+            } catch (_: SQLiteException) {
+                // A full phone can refuse even this. The games are then still listed.
+            }
+        }
+    }
+
     private fun reopen(game: GameRecord) = Recording(game, dao.attempts(game.id).map { it.toAttempt() })
 
     inner class Recording internal constructor(

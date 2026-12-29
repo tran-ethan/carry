@@ -181,9 +181,10 @@ class CustomGameScreenTest {
 
     @Test
     fun settingsFitASmallScreenWithLargeText() {
-        showSmallWithLargeText { CarryTheme { SettingsScreen(Settings(), {}, {}, {}) } }
+        showSmallWithLargeText { CarryTheme { SettingsScreen(Settings(), {}, {}, gameCount = 1, {}, {}) } }
         rule.onNodeWithText("1 2 3 on top").assertIsSelected()
         rule.onNodeWithText("7 8 9 on top").performScrollTo().assertIsDisplayed()
         rule.onNodeWithText("Vibrate on each key").performScrollTo().assertIsDisplayed().assertIsOn()
+        rule.onNodeWithText("Delete all history").performScrollTo().assertIsDisplayed().assertHeightIsAtLeast(56.dp)
     }
 }

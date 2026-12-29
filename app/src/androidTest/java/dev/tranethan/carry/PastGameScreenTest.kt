@@ -51,7 +51,7 @@ class PastGameScreenTest {
             CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, fontScale = 2f)) {
                 CarryTheme {
                     Box(Modifier.size(360.dp, 640.dp)) {
-                        PastGameScreen(game, attempts, LocalDate.now(), onBack = { backs++ })
+                        PastGameScreen(game, attempts, LocalDate.now(), onDelete = {}, onBack = { backs++ })
                     }
                 }
             }
@@ -59,6 +59,7 @@ class PastGameScreenTest {
         rule.onNodeWithText("Today").assertIsDisplayed()
         rule.onNodeWithContentDescription("Back to history").assertHeightIsAtLeast(48.dp).performClick()
         assertEquals(1, backs)
+        rule.onNodeWithText("Delete game").assertIsDisplayed().assertHeightIsAtLeast(48.dp)
         rule.onNode(hasText("1001 + 50 = 1051") and hasText("1.1\u00A0s")).performScrollTo().assertIsDisplayed()
     }
 }

@@ -1,7 +1,6 @@
 package dev.tranethan.carry.patterns
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -21,17 +20,14 @@ import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -48,13 +44,12 @@ import dev.tranethan.carry.ui.ButtonNote
 import dev.tranethan.carry.ui.PrimaryButton
 import dev.tranethan.carry.ui.RodRow
 import dev.tranethan.carry.ui.RodTimes
+import dev.tranethan.carry.ui.Tick
 import dev.tranethan.carry.ui.longestMillis
 import dev.tranethan.carry.ui.theme.CarryShapes
 import dev.tranethan.carry.ui.theme.CarryTheme
 import dev.tranethan.carry.ui.theme.CarryType
 import kotlin.math.roundToInt
-
-private val tickShape = RoundedCornerShape(7.dp)
 
 /** @param picked the ticked patterns, all of them in the list. */
 @Composable
@@ -170,25 +165,6 @@ private fun PatternRow(
                 .padding(vertical = 6.dp),
             figureColor = CarryTheme.colors.slowText,
         )
-    }
-}
-
-@Composable
-private fun Tick(isPicked: Boolean) {
-    val colors = CarryTheme.colors
-    Box(
-        Modifier.size(26.dp).then(
-            if (isPicked) {
-                Modifier.background(colors.pick, tickShape)
-            } else {
-                Modifier.border(2.dp, MaterialTheme.colorScheme.outline, tickShape)
-            },
-        ),
-        contentAlignment = Alignment.Center,
-    ) {
-        if (isPicked) {
-            Icon(painterResource(R.drawable.ic_check), null, Modifier.size(18.dp), tint = colors.onPick)
-        }
     }
 }
 

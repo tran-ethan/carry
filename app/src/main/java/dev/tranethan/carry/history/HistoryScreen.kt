@@ -24,13 +24,19 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
@@ -58,11 +64,13 @@ fun HistoryScreen(
     today: LocalDate,
     onQuickPlay: () -> Unit,
     onOpen: (GameRecord) -> Unit,
+    onDelete: (GameRecord) -> Unit,
     modifier: Modifier = Modifier,
     listState: LazyListState = rememberLazyListState(),
 ) {
     val scores = remember(games) { games.quickPlayScores() }
     val days = remember(games) { games.groupBy { it.day() }.toList() }
+    var askingId by rememberSaveable { mutableStateOf<Long?>(null) }
     val insets = WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)
 
     Column(modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
@@ -105,9 +113,22 @@ fun HistoryScreen(
                         style = CarryType.heading,
                     )
                 }
-                items(played, key = { it.id }) { GameRow(it, onOpen = { onOpen(it) }) }
+                items(played, key = { it.id }) { game ->
+                    SwipeToDelete(isAsking = game.id == askingId, onSwipe = { askingId = game.id }) {
+                        GameRow(game, onOpen = { onOpen(game) }, onDelete = { askingId = game.id })
+                    }
+                }
             }
         }
+    }
+    games.find { it.id == askingId }?.let { game ->
+        DeleteGameWarning(
+            onDelete = {
+                askingId = null
+                onDelete(game)
+            },
+            onKeep = { askingId = null },
+        )
     }
 }
 
@@ -132,11 +153,17 @@ private fun QuickPlayScores(trend: ScoreTrend) {
 }
 
 @Composable
-private fun GameRow(game: GameRecord, onOpen: () -> Unit) {
+private fun GameRow(game: GameRecord, onOpen: () -> Unit, onDelete: () -> Unit) {
+    val delete = CustomAccessibilityAction(stringResource(R.string.delete_game)) {
+        onDelete()
+        true
+    }
     Row(
         Modifier
             .fillMaxWidth()
+            .background(MaterialTheme.colorScheme.surface)
             .clickable(role = Role.Button, onClick = onOpen)
+            .semantics { customActions = listOf(delete) }
             .heightIn(min = 58.dp)
             .padding(vertical = 6.dp),
         horizontalArrangement = Arrangement.spacedBy(16.dp),
@@ -215,5 +242,5 @@ private fun HistoryScreenPreview() {
             state = GameState.COMPLETE,
         )
     }
-    CarryTheme { HistoryScreen(games, games.first().day(), onQuickPlay = {}, onOpen = {}) }
+    CarryTheme { HistoryScreen(games, games.first().day(), onQuickPlay = {}, onOpen = {}, onDelete = {}) }
 }

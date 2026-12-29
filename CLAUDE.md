@@ -99,12 +99,12 @@ Bottom tabs: Play, Calibrate, Patterns, History. Calibrate is hidden once every 
 - **Calibrate:** how many patterns are ranked, which are left, and "Start a round"
 - **Patterns:** every slow pattern, slowest first, with tick boxes and "Train these N". Each opens its detail.
 - **Pattern detail:** time against usual pace, what makes it slow, the problems behind it, "Train only this"
-- **History:** Quick play score chart and past games. Each opens its past game.
-- **Past game:** day, score, average, and every question slowest first, with paused ones last
+- **History:** Quick play score chart and past games. Each opens its past game. Swiping one either way deletes it, after a warning.
+- **Past game:** day, score, average, and every question slowest first, with paused ones last. It can be deleted from here too.
 - **Game:** timer, score, question, answer and keypad only. A correct answer swaps the question at once, with no animation.
 - **Results:** before and after for each trained pattern, score, average, and every question slowest first with the top 5 larger
 - **Custom game:** operations, exact numbers or ranges, length, share from slowest patterns, presets
-- **Settings:** 1 2 3 or 7 8 9 on top, vibration
+- **Settings:** 1 2 3 or 7 8 9 on top, vibration, and deleting all history, which needs a tick in the warning. Settings and presets stay.
 
 ## Design
 

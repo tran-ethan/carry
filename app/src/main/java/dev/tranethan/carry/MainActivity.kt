@@ -117,7 +117,7 @@ private fun Screens(
     var openPattern by rememberSaveable { mutableStateOf<String?>(null) }
     var openGameId by rememberSaveable { mutableStateOf<Long?>(null) }
     // Kept while a past game is open. A new game goes on top, so the list starts there again.
-    val historyList = remember(games) { LazyListState() }
+    val historyList = remember(games?.firstOrNull()?.id) { LazyListState() }
     // Null until the player ticks or unticks something. Until then the slowest three are ticked.
     var pickedIds by rememberSaveable { mutableStateOf<List<String>?>(null) }
 
@@ -181,6 +181,12 @@ private fun Screens(
             settings = settings,
             onKeypadOrder = viewModel.settingsStore::setKeypadOrder,
             onVibrates = viewModel.settingsStore::setVibrates,
+            gameCount = games.size,
+            onDeleteHistory = {
+                page = null
+                pickedIds = null
+                viewModel.deleteHistory()
+            },
             onBack = { page = null },
         )
 
@@ -192,7 +198,18 @@ private fun Screens(
 
         openGame != null -> {
             val attempts by produceState<List<Attempt>?>(null, openGame.id) { value = viewModel.attempts(openGame) }
-            attempts?.let { PastGameScreen(openGame, it, today, onBack = { openGameId = null }) } ?: Blank()
+            attempts?.let {
+                PastGameScreen(
+                    game = openGame,
+                    attempts = it,
+                    today = today,
+                    onDelete = {
+                        openGameId = null
+                        viewModel.delete(openGame)
+                    },
+                    onBack = { openGameId = null },
+                )
+            } ?: Blank()
         }
 
         else -> {
@@ -236,6 +253,7 @@ private fun Screens(
                         today = today,
                         onQuickPlay = viewModel::startQuickPlay,
                         onOpen = { openGameId = it.id },
+                        onDelete = viewModel::delete,
                         modifier = content,
                         listState = historyList,
                     )

@@ -149,6 +149,13 @@ interface GameDao {
     @Insert
     fun insert(attempts: List<AttemptRecord>)
 
+    /** Takes its attempts along. */
+    @Query("DELETE FROM game WHERE id = :id")
+    fun delete(id: Long)
+
+    @Query("DELETE FROM game")
+    fun deleteAll()
+
     @Transaction
     fun save(game: GameRecord, newAttempts: List<AttemptRecord>): Long {
         val id = if (game.id == 0L) insert(game) else game.id.also { update(game) }

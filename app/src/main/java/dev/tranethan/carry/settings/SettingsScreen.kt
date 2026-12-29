@@ -10,11 +10,17 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -26,9 +32,14 @@ import dev.tranethan.carry.R
 import dev.tranethan.carry.data.KeypadOrder
 import dev.tranethan.carry.data.Settings
 import dev.tranethan.carry.game.digits
+import dev.tranethan.carry.ui.ButtonNote
 import dev.tranethan.carry.ui.Chip
 import dev.tranethan.carry.ui.ChipGrid
 import dev.tranethan.carry.ui.FormPage
+import dev.tranethan.carry.ui.PrimaryButton
+import dev.tranethan.carry.ui.SecondaryButton
+import dev.tranethan.carry.ui.Tick
+import dev.tranethan.carry.ui.Warning
 import dev.tranethan.carry.ui.theme.CarryTheme
 import dev.tranethan.carry.ui.theme.CarryType
 
@@ -37,6 +48,8 @@ fun SettingsScreen(
     settings: Settings,
     onKeypadOrder: (KeypadOrder) -> Unit,
     onVibrates: (Boolean) -> Unit,
+    gameCount: Int,
+    onDeleteHistory: () -> Unit,
     onBack: () -> Unit,
 ) {
     BackHandler(onBack = onBack)
@@ -71,6 +84,51 @@ fun SettingsScreen(
             Text(stringResource(R.string.vibrate), Modifier.weight(1f))
             Switch(settings.vibrates, onCheckedChange = null)
         }
+        if (gameCount > 0) History(gameCount, onDeleteHistory)
+    }
+}
+
+@Composable
+private fun History(gameCount: Int, onDelete: () -> Unit) {
+    var isAsking by rememberSaveable { mutableStateOf(false) }
+    if (isAsking) DeleteHistoryWarning(gameCount, onDelete, onKeep = { isAsking = false })
+    Column(Modifier.padding(start = 20.dp, top = 28.dp, end = 20.dp)) {
+        Text(stringResource(R.string.tab_history), Modifier.semantics { heading() }, style = CarryType.heading)
+        Text(
+            stringResource(R.string.delete_history_about),
+            Modifier.padding(top = 4.dp, bottom = 12.dp),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        SecondaryButton(stringResource(R.string.delete_history), { isAsking = true }, Modifier.fillMaxWidth())
+    }
+}
+
+@Composable
+private fun DeleteHistoryWarning(gameCount: Int, onDelete: () -> Unit, onKeep: () -> Unit) {
+    var isSure by rememberSaveable { mutableStateOf(false) }
+    Warning(
+        title = stringResource(R.string.delete_history_title),
+        text = pluralStringResource(R.plurals.delete_history_warning, gameCount, gameCount),
+        keep = stringResource(R.string.keep_history),
+        onKeep = onKeep,
+    ) {
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .toggleable(isSure, role = Role.Checkbox, onValueChange = { isSure = it })
+                .heightIn(min = 48.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Tick(isSure)
+            Text(stringResource(R.string.cannot_be_undone), Modifier.weight(1f))
+        }
+        val button = Modifier.padding(top = 12.dp).fillMaxWidth()
+        if (isSure) {
+            PrimaryButton(stringResource(R.string.delete_history), onDelete, button)
+        } else {
+            ButtonNote(stringResource(R.string.tick_to_delete), button)
+        }
     }
 }
 
@@ -103,5 +161,5 @@ private fun KeypadPicture(order: KeypadOrder) {
 @Preview(widthDp = 412, heightDp = 915)
 @Composable
 private fun SettingsScreenPreview() {
-    CarryTheme { SettingsScreen(Settings(), {}, {}, {}) }
+    CarryTheme { SettingsScreen(Settings(), {}, {}, gameCount = 42, {}, {}) }
 }
