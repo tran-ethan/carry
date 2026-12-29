@@ -75,9 +75,12 @@ class PatternScreensTest {
     @Test
     fun homeFits() {
         showSmallWithLargeText { HomeScreen(best = 46, insights, {}, {}, {}, {}, {}) }
+        rule.onNodeWithText("7 times two digits", substring = true, useUnmergedTree = true).assertIsDisplayed()
+        rule.onNodeWithText("Train these 3").performScrollTo().assertIsDisplayed().assertHeightIsAtLeast(56.dp)
         rule.onNodeWithText("Choose different patterns").performScrollTo().assertIsDisplayed()
+        rule.onNode(hasText("Quick play") and hasText("46")).performScrollTo().assertIsDisplayed()
+        rule.onNodeWithText("Custom game").performScrollTo()
         assertButtonFits("Custom game")
-        rule.onNode(hasText("Quick play") and hasText("46")).assertIsDisplayed()
     }
 
     @Test

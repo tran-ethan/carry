@@ -201,6 +201,12 @@ class CustomGameScreenTest {
         rule.onNodeWithText("Export history").performScrollTo().assertIsDisplayed().assertHeightIsAtLeast(56.dp)
         rule.onNodeWithText("Import history").performScrollTo().assertIsDisplayed().assertHeightIsAtLeast(56.dp)
         rule.onNodeWithText("The games could not be saved.", substring = true).performScrollTo().assertIsDisplayed()
+
+        transfer = null
+        rule.onNodeWithText("1 2 3 on top").performScrollTo()
+        transfer = Transfer.Exported(5)
+        rule.onNodeWithText("5 games exported.").assertIsDisplayed()
+
         rule.onNodeWithText("Delete all history").performScrollTo().assertIsDisplayed().assertHeightIsAtLeast(56.dp)
 
         transfer = Transfer.Ready(HistoryFile(List(5) { SavedGame(GameRecord(mode = GameMode.QUICK_PLAY, startedAt = 0, durationMillis = 0), emptyList()) }, Settings()), missing = 3)

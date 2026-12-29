@@ -11,6 +11,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
@@ -18,10 +20,13 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
@@ -136,9 +141,17 @@ private fun MoveHistory(
         Modifier.fillMaxWidth(),
     )
     transfer?.text()?.let {
+        val intoView = remember { BringIntoViewRequester() }
+        LaunchedEffect(it) {
+            withFrameNanos {}
+            intoView.bringIntoView()
+        }
         Text(
             it,
-            Modifier.padding(top = 12.dp).semantics { liveRegion = LiveRegionMode.Polite },
+            Modifier
+                .bringIntoViewRequester(intoView)
+                .padding(vertical = 12.dp)
+                .semantics { liveRegion = LiveRegionMode.Polite },
             style = CarryType.bodyStrong,
         )
     }

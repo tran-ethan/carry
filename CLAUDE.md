@@ -97,7 +97,7 @@ After changing the ranking, check with simulated players that planted weaknesses
 
 Bottom tabs: Play, Calibrate, Patterns, History. Calibrate is hidden once every pattern is ranked.
 
-- **Play:** the three slowest patterns as rods, "Train these 3", Quick play and Custom game. Until every pattern is ranked, how many are so far. Settings opens from here.
+- **Play:** the three slowest patterns as rods, "Train these 3", Quick play and Custom game. Until every pattern is ranked, how many are so far. Settings opens from here. When it does not all fit, the whole page scrolls, so the patterns stay first.
 - **Calibrate:** how many patterns are ranked, which are left, and "Start a round"
 - **Patterns:** every slow pattern, slowest first, with tick boxes and "Train these N". Each opens its detail.
 - **Pattern detail:** time against usual pace, what makes it slow, the problems behind it, "Train only this"

@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -71,12 +72,17 @@ fun HomeScreen(
     val insets = WindowInsets.safeDrawing
     BoxWithConstraints(modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         val rowHeight = ((maxHeight - heightAboveRows) / 2).coerceIn(72.dp, 114.dp)
-        Column {
+        val pageHeight = maxHeight - insets.asPaddingValues().calculateTopPadding()
+        // Everything scrolls together. If the rows stayed put, large text would leave no room for the patterns.
+        Column(
+            Modifier
+                .windowInsetsPadding(insets.only(WindowInsetsSides.Top))
+                .verticalScroll(rememberScrollState())
+                .heightIn(min = pageHeight),
+            verticalArrangement = Arrangement.SpaceBetween,
+        ) {
             Column(
                 Modifier
-                    .weight(1f)
-                    .windowInsetsPadding(insets.only(WindowInsetsSides.Top))
-                    .verticalScroll(rememberScrollState())
                     .windowInsetsPadding(
                         insets.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)
                             .union(WindowInsets(top = 40.dp)),
