@@ -32,9 +32,12 @@ fun SheetPage(
     bottomMargin: Dp,
     top: @Composable ColumnScope.() -> Unit,
     sheet: @Composable ColumnScope.() -> Unit,
-    buttons: @Composable () -> Unit,
+    buttons: (@Composable () -> Unit)? = null,
 ) {
     val insets = WindowInsets.safeDrawing
+    val bottom = insets.only(WindowInsetsSides.Bottom)
+        .add(WindowInsets(bottom = 8.dp))
+        .union(WindowInsets(bottom = bottomMargin))
     val ground = MaterialTheme.colorScheme.background
     val surface = MaterialTheme.colorScheme.surface
     Column(
@@ -66,15 +69,12 @@ fun SheetPage(
                 Modifier.fillMaxWidth().background(ground).background(surface, CarryShapes.sheet).padding(20.dp),
                 content = sheet,
             )
+            if (buttons == null) Spacer(Modifier.windowInsetsPadding(bottom))
         }
-        Column(
-            Modifier
-                .windowInsetsPadding(
-                    insets.only(WindowInsetsSides.Bottom)
-                        .add(WindowInsets(bottom = 8.dp))
-                        .union(WindowInsets(bottom = bottomMargin)),
-                )
-                .padding(start = 20.dp, top = 8.dp, end = 20.dp),
-        ) { buttons() }
+        if (buttons != null) {
+            Column(
+                Modifier.windowInsetsPadding(bottom).padding(start = 20.dp, top = 8.dp, end = 20.dp),
+            ) { buttons() }
+        }
     }
 }

@@ -35,6 +35,10 @@ class GameStore(private val dao: GameDao) {
     /** Oldest first. */
     suspend fun allAttempts(): List<AttemptRecord> = withContext(oneAtATime) { dao.allAttempts() }
 
+    /** In the order they were asked. */
+    suspend fun attempts(game: GameRecord): List<Attempt> =
+        withContext(oneAtATime) { dao.attempts(game.id).map { it.toAttempt() } }
+
     private fun reopen(game: GameRecord) = Recording(game, dao.attempts(game.id).map { it.toAttempt() })
 
     inner class Recording internal constructor(

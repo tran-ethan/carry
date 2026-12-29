@@ -146,6 +146,27 @@ class SavingTest {
     }
 
     @Test
+    fun aPastGameOpensWithItsOwnQuestions() {
+        val other = attempt.copy(problem = Problem(12, Operation.ADDITION, 30))
+        database.dao.save(game(1, GameState.COMPLETE), listOf(AttemptRecord(other)))
+        database.dao.save(
+            game(2, GameState.ENDED_EARLY, playedMillis = 45_900),
+            listOf(AttemptRecord(attempt), AttemptRecord(attempt.copy(Problem(96, Operation.DIVISION, 8), excluded = true))),
+        )
+        openApp()
+        waitFor("History")
+        rule.onNodeWithText("History").performClick()
+        rule.onNodeWithText("Ended after 0:45").performClick()
+        waitFor("Every question, slowest first")
+        rule.assertScore(2)
+        rule.onNode(hasText("7 × 68 = 476") and hasText("7.4\u00A0s")).assertIsDisplayed()
+        rule.onNode(hasText("96 ÷ 8 = 12") and hasText("Paused")).assertIsDisplayed()
+        rule.onNodeWithText("12 + 30 = 42").assertDoesNotExist()
+        pressBack()
+        rule.onNodeWithText("Quick play scores").assertIsDisplayed()
+    }
+
+    @Test
     fun aGameWithoutAnswersIsNotKept() {
         openApp()
         waitFor("Quick play")

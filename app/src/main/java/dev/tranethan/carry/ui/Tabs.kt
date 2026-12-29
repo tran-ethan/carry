@@ -41,7 +41,7 @@ enum class Tab(@param:StringRes val label: Int) {
 }
 
 @Composable
-fun Tabs(selected: Tab, onSelect: (Tab) -> Unit) {
+fun Tabs(tabs: List<Tab>, selected: Tab, onSelect: (Tab) -> Unit) {
     Column(Modifier.background(MaterialTheme.colorScheme.surface)) {
         HorizontalDivider()
         Row(
@@ -55,12 +55,12 @@ fun Tabs(selected: Tab, onSelect: (Tab) -> Unit) {
                 .selectableGroup(),
             horizontalArrangement = Arrangement.spacedBy(4.dp),
         ) {
-            Tab.entries.forEach { tab ->
+            tabs.forEach { tab ->
                 val isSelected = tab == selected
                 val label = stringResource(tab.label)
                 Box(
                     Modifier
-                        // Four equal tabs would be too narrow for the longest word on a small phone.
+                        // Equal tabs would be too narrow for the longest word on a small phone.
                         .weight(label.length + 3f)
                         .clip(CarryShapes.key)
                         .background(if (isSelected) MaterialTheme.colorScheme.surfaceVariant else Color.Transparent)

@@ -38,6 +38,8 @@
         <item quantity="other">Quick play scores over the last %1$d games: %2$s</item>
     </plurals>
     <string name="ended_early">Ended after %1$s</string>
+    <string name="every_question">Every question, slowest first</string>
+    <string name="back_to_history">Back to history</string>
     <string name="today">Today</string>
     <string name="yesterday">Yesterday</string>
     <string name="all_done">All done</string>

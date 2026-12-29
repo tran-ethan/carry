@@ -78,6 +78,8 @@ class GameViewModel(private val store: GameStore, val settingsStore: SettingsSto
         }
     }
 
+    suspend fun attempts(game: GameRecord): List<Attempt> = store.attempts(game)
+
     fun startQuickPlay() {
         val patterns = endedGames.value.orEmpty().patternsToCheck()
         start(store.begin(GameMode.QUICK_PLAY, Game.QUICK_PLAY_MILLIS, patterns.toSettings()))

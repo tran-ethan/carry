@@ -74,12 +74,9 @@ fun ResultsScreen(results: Results, onPlayAgain: () -> Unit, onDone: () -> Unit)
             }
         },
         sheet = {
-            Row(horizontalArrangement = Arrangement.spacedBy(32.dp)) {
-                Figure(results.score.toString(), stringResource(R.string.solved))
-                results.averageMillis?.let { Figure(secondsText(it), stringResource(R.string.on_average)) }
-            }
+            Figures(results)
             if (results.slowestFirst.isNotEmpty()) {
-                Slowest(results.slowestFirst)
+                Questions(stringResource(R.string.slowest_this_round), results.slowestFirst)
             } else if (results.score == 0) {
                 Text(
                     stringResource(R.string.no_answers),
@@ -158,6 +155,14 @@ private fun Changes(changes: List<PatternChange>, anyFaster: Boolean) {
 }
 
 @Composable
+internal fun Figures(results: Results) {
+    Row(horizontalArrangement = Arrangement.spacedBy(32.dp)) {
+        Figure(results.score.toString(), stringResource(R.string.solved))
+        results.averageMillis?.let { Figure(secondsText(it), stringResource(R.string.on_average)) }
+    }
+}
+
+@Composable
 private fun Figure(value: String, label: String) {
     Row(
         Modifier.semantics(mergeDescendants = true) {},
@@ -178,22 +183,22 @@ private fun Figure(value: String, label: String) {
 }
 
 @Composable
-private fun Slowest(attempts: List<Attempt>) {
+internal fun Questions(title: String, attempts: List<Attempt>) {
     HorizontalDivider(Modifier.padding(vertical = 14.dp))
     Text(
-        stringResource(R.string.slowest_this_round),
+        title,
         Modifier.semantics { heading() },
         style = CarryType.heading,
     )
-    attempts.take(EMPHASIZED).forEach { SlowestRow(it, isEmphasized = true) }
+    attempts.take(EMPHASIZED).forEach { QuestionRow(it, isEmphasized = true) }
     if (attempts.size > EMPHASIZED) {
         HorizontalDivider(Modifier.padding(vertical = 8.dp))
-        attempts.drop(EMPHASIZED).forEach { SlowestRow(it, isEmphasized = false) }
+        attempts.drop(EMPHASIZED).forEach { QuestionRow(it, isEmphasized = false) }
     }
 }
 
 @Composable
-private fun SlowestRow(attempt: Attempt, isEmphasized: Boolean) {
+private fun QuestionRow(attempt: Attempt, isEmphasized: Boolean) {
     val color = with(MaterialTheme.colorScheme) { if (isEmphasized) onSurface else onSurfaceVariant }
     Row(
         Modifier
@@ -210,14 +215,18 @@ private fun SlowestRow(attempt: Attempt, isEmphasized: Boolean) {
         )
         val time = secondsText(attempt.totalMillis)
         Text(
-            if (attempt.solved) time else stringResource(R.string.not_solved, time),
+            when {
+                attempt.excluded -> stringResource(R.string.paused)
+                attempt.solved -> time
+                else -> stringResource(R.string.not_solved, time)
+            },
             color = color,
             style = if (isEmphasized) CarryType.bodyStrong else CarryType.body,
         )
     }
 }
 
-private val sampleAttempts = listOf(
+internal val sampleAttempts = listOf(
     Attempt(Problem(7, Operation.MULTIPLICATION, 68), 5_000, 7_400),
     Attempt(Problem(143, Operation.SUBTRACTION, 76), 4_000, 6_000),
     Attempt(Problem(152, Operation.DIVISION, 8), 4_000, 5_600),

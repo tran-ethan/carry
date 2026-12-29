@@ -27,7 +27,6 @@ import dev.tranethan.carry.calibration.CalibrationScreen
 import dev.tranethan.carry.data.GameMode
 import dev.tranethan.carry.engine.Pattern
 import dev.tranethan.carry.engine.PatternReport
-import dev.tranethan.carry.engine.PatternScore
 import dev.tranethan.carry.home.HomeScreen
 import dev.tranethan.carry.patterns.Insights
 import dev.tranethan.carry.patterns.PatternDetailScreen
@@ -143,15 +142,6 @@ class PatternScreensTest {
     }
 
     @Test
-    fun calibrationIsOverOnceEverythingIsRanked() {
-        val report = PatternReport(emptyList(), Pattern.all.map { PatternScore(it, 9, 3_000.0, 0.0) }, emptyList())
-        rule.setContent { CarryTheme { CalibrationScreen(Insights(report), onStart = {}) } }
-        rule.onNodeWithText("Every pattern is ranked.").assertIsDisplayed()
-        rule.onNodeWithText("31 of 31 patterns ranked so far.").assertIsDisplayed()
-        rule.onNodeWithText("Start a round").assertDoesNotExist()
-    }
-
-    @Test
     fun aRoundEndsWithWhatItRanked() {
         var ranking by mutableStateOf(RankingProgress(before = 9, after = 14))
         rule.setContent {
@@ -172,7 +162,7 @@ class PatternScreensTest {
 
     @Test
     fun everyTabFitsOnOneLine() {
-        showSmallWithLargeText { Tabs(Tab.CALIBRATE, onSelect = {}) }
+        showSmallWithLargeText { Tabs(Tab.entries, Tab.CALIBRATE, onSelect = {}) }
         listOf("Play", "Calibrate", "Patterns", "History").forEach { assertEquals(listOf(it), linesOf(it)) }
     }
 

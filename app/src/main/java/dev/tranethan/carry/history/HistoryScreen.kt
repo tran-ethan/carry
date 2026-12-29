@@ -1,6 +1,7 @@
 package dev.tranethan.carry.history
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -17,7 +18,9 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -27,6 +30,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
@@ -53,7 +57,9 @@ fun HistoryScreen(
     games: List<GameRecord>,
     today: LocalDate,
     onQuickPlay: () -> Unit,
+    onOpen: (GameRecord) -> Unit,
     modifier: Modifier = Modifier,
+    listState: LazyListState = rememberLazyListState(),
 ) {
     val scores = remember(games) { games.quickPlayScores() }
     val days = remember(games) { games.groupBy { it.day() }.toList() }
@@ -88,6 +94,7 @@ fun HistoryScreen(
                 .fillMaxWidth()
                 .clip(CarryShapes.sheet)
                 .background(MaterialTheme.colorScheme.surface),
+            state = listState,
             contentPadding = PaddingValues(20.dp),
         ) {
             days.forEachIndexed { index, (day, played) ->
@@ -98,7 +105,7 @@ fun HistoryScreen(
                         style = CarryType.heading,
                     )
                 }
-                items(played, key = { it.id }) { GameRow(it) }
+                items(played, key = { it.id }) { GameRow(it, onOpen = { onOpen(it) }) }
             }
         }
     }
@@ -125,23 +132,18 @@ private fun QuickPlayScores(trend: ScoreTrend) {
 }
 
 @Composable
-private fun GameRow(game: GameRecord) {
+private fun GameRow(game: GameRecord, onOpen: () -> Unit) {
     Row(
-        Modifier.fillMaxWidth().heightIn(min = 58.dp).padding(vertical = 6.dp).semantics(mergeDescendants = true) {},
+        Modifier
+            .fillMaxWidth()
+            .clickable(role = Role.Button, onClick = onOpen)
+            .heightIn(min = 58.dp)
+            .padding(vertical = 6.dp),
         horizontalArrangement = Arrangement.spacedBy(16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {
-            Text(
-                stringResource(
-                    when (game.mode) {
-                        GameMode.QUICK_PLAY -> R.string.quick_play
-                        GameMode.TRAINING -> R.string.training
-                        GameMode.CALIBRATION -> R.string.calibration
-                        GameMode.CUSTOM -> R.string.custom_game
-                    },
-                ),
-            )
+            Text(modeText(game.mode))
             Text(
                 summary(game),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -156,7 +158,17 @@ private fun GameRow(game: GameRecord) {
 }
 
 @Composable
-private fun summary(game: GameRecord): String {
+internal fun modeText(mode: GameMode) = stringResource(
+    when (mode) {
+        GameMode.QUICK_PLAY -> R.string.quick_play
+        GameMode.TRAINING -> R.string.training
+        GameMode.CALIBRATION -> R.string.calibration
+        GameMode.CUSTOM -> R.string.custom_game
+    },
+)
+
+@Composable
+internal fun summary(game: GameRecord): String {
     val endedEarly = game.state != GameState.COMPLETE
     val patterns = game.patterns
     val custom = game.custom
@@ -179,13 +191,13 @@ private fun summary(game: GameRecord): String {
 }
 
 @Composable
-private fun dayText(day: LocalDate, today: LocalDate) = when (day) {
+internal fun dayText(day: LocalDate, today: LocalDate) = when (day) {
     today -> stringResource(R.string.today)
     today.minusDays(1) -> stringResource(R.string.yesterday)
     else -> olderDayText(day, today)
 }
 
-private fun GameRecord.day(): LocalDate =
+internal fun GameRecord.day(): LocalDate =
     Instant.ofEpochMilli(startedAt).atZone(ZoneId.systemDefault()).toLocalDate()
 
 @Preview(widthDp = 412, heightDp = 915)
@@ -203,5 +215,5 @@ private fun HistoryScreenPreview() {
             state = GameState.COMPLETE,
         )
     }
-    CarryTheme { HistoryScreen(games, games.first().day(), onQuickPlay = {}) }
+    CarryTheme { HistoryScreen(games, games.first().day(), onQuickPlay = {}, onOpen = {}) }
 }

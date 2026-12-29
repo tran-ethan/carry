@@ -62,22 +62,16 @@ fun CalibrationScreen(insights: Insights, onStart: () -> Unit, modifier: Modifie
                 Modifier.semantics { heading() },
                 style = CarryType.title,
             )
-            if (insights.isEverythingRanked) {
-                Text(stringResource(R.string.calibration_done))
-            } else {
-                Text(stringResource(R.string.calibration_about))
-                if (!insights.isAnythingRanked) Text(stringResource(R.string.calibration_rounds))
-            }
+            Text(stringResource(R.string.calibration_about))
+            if (!insights.isAnythingRanked) Text(stringResource(R.string.calibration_rounds))
             Progress(insights)
-            if (insights.answered.isNotEmpty() && !insights.isEverythingRanked) Missing(insights)
+            if (insights.answered.isNotEmpty()) Missing(insights)
         }
-        if (!insights.isEverythingRanked) {
-            PrimaryButton(
-                stringResource(R.string.start_round),
-                onStart,
-                Modifier.padding(top = 8.dp, bottom = 16.dp).fillMaxWidth(),
-            )
-        }
+        PrimaryButton(
+            stringResource(R.string.start_round),
+            onStart,
+            Modifier.padding(top = 8.dp, bottom = 16.dp).fillMaxWidth(),
+        )
     }
 }
 

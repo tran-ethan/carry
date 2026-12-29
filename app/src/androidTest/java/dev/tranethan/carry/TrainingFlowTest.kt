@@ -4,7 +4,9 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -21,6 +23,7 @@ import dev.tranethan.carry.engine.Attempt
 import dev.tranethan.carry.engine.Operation
 import dev.tranethan.carry.engine.Pattern
 import dev.tranethan.carry.engine.Problem
+import dev.tranethan.carry.engine.QuestionGenerator
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -29,6 +32,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import kotlin.random.Random
 
 @OptIn(ExperimentalTestApi::class)
 @RunWith(AndroidJUnit4::class)
@@ -105,6 +109,30 @@ class TrainingFlowTest {
         rule.onNodeWithText("Best").assertDoesNotExist()
         rule.onNodeWithText("History").performClick()
         rule.onNodeWithText("Calibration").assertIsDisplayed()
+    }
+
+    @Test
+    fun calibrateGoesAwayOnceEverythingIsRanked() {
+        val by12 = Pattern.dividingBy(12)
+        val generator = QuestionGenerator(Random(1))
+        val others = List(1_500) { generator.next() }.filterNot(by12::matches)
+        val almostEnough = List(7) { Problem(12 * (20 + it), Operation.DIVISION, 12) }
+        database.dao.save(
+            game(GameMode.QUICK_PLAY, GameState.COMPLETE),
+            (others + almostEnough).map { AttemptRecord(Attempt(it, 1_000, 3_000)) },
+        )
+        openApp()
+        waitFor("Calibrate")
+        rule.onNodeWithText("Calibrate").performClick()
+        rule.onNode(hasText("Dividing by 12") and hasText("1 to go")).assertIsDisplayed()
+        rule.onNodeWithText("Start a round").performClick()
+        assertTrue(generateSequence { rule.solve() }.take(60).any(by12::matches))
+        rule.onNodeWithContentDescription("End game").performClick()
+
+        rule.waitUntilDoesNotExist(hasText("Calibrate") and isSelectable(), 10_000)
+        rule.onNode(hasText("Patterns") and isSelectable()).assertIsSelected()
+        pressBack()
+        rule.onNode(hasText("Play") and isSelectable()).assertIsSelected()
     }
 
     @Test

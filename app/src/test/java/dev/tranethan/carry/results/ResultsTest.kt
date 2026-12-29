@@ -43,6 +43,14 @@ class ResultsTest {
     }
 
     @Test
+    fun `a past game leaves no question out, and puts paused ones last`() {
+        val paused = attempt(90_000, excluded = true)
+        val unsolved = attempt(300).copy(solved = false)
+        val results = Results(listOf(attempt(2_000), paused, attempt(4_000), unsolved), null)
+        assertEquals(listOf(attempt(4_000), attempt(2_000), unsolved, paused), results.everyQuestion)
+    }
+
+    @Test
     fun `there is no average without answers`() {
         assertNull(Results(emptyList(), null).averageMillis)
         assertNull(Results(listOf(attempt(5, excluded = true)), null).averageMillis)

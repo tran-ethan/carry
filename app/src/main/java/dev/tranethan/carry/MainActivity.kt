@@ -12,6 +12,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -19,6 +20,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -33,10 +35,12 @@ import dev.tranethan.carry.data.GameMode
 import dev.tranethan.carry.data.GameRecord
 import dev.tranethan.carry.data.Settings
 import dev.tranethan.carry.data.quickPlayScores
+import dev.tranethan.carry.engine.Attempt
 import dev.tranethan.carry.engine.Pattern
 import dev.tranethan.carry.game.GameScreen
 import dev.tranethan.carry.game.GameViewModel
 import dev.tranethan.carry.history.HistoryScreen
+import dev.tranethan.carry.history.PastGameScreen
 import dev.tranethan.carry.home.HomeScreen
 import dev.tranethan.carry.patterns.Insights
 import dev.tranethan.carry.patterns.PatternDetailScreen
@@ -111,6 +115,9 @@ private fun Screens(
     var tab by rememberSaveable { mutableStateOf(Tab.PLAY) }
     var page by rememberSaveable { mutableStateOf<Page?>(null) }
     var openPattern by rememberSaveable { mutableStateOf<String?>(null) }
+    var openGameId by rememberSaveable { mutableStateOf<Long?>(null) }
+    // Kept while a past game is open. A new game goes on top, so the list starts there again.
+    val historyList = remember(games) { LazyListState() }
     // Null until the player ticks or unticks something. Until then the slowest three are ticked.
     var pickedIds by rememberSaveable { mutableStateOf<List<String>?>(null) }
 
@@ -127,6 +134,7 @@ private fun Screens(
     val game = viewModel.game
     val results = viewModel.results
     val detail = insights?.details?.values?.find { it.score.pattern.id == openPattern }
+    val openGame = games?.find { it.id == openGameId }
     when {
         viewModel.isLoading || settings == null -> Blank()
 
@@ -182,11 +190,19 @@ private fun Screens(
             onBack = { openPattern = null },
         )
 
+        openGame != null -> {
+            val attempts by produceState<List<Attempt>?>(null, openGame.id) { value = viewModel.attempts(openGame) }
+            attempts?.let { PastGameScreen(openGame, it, today, onBack = { openGameId = null }) } ?: Blank()
+        }
+
         else -> {
-            BackHandler(enabled = tab != Tab.PLAY) { tab = Tab.PLAY }
+            val tabs = Tab.entries.filter { it != Tab.CALIBRATE || !insights.isEverythingRanked }
+            // The last round starts from a tab that is gone once it ends.
+            val shownTab = if (tab in tabs) tab else Tab.PATTERNS
+            BackHandler(enabled = shownTab != Tab.PLAY) { tab = Tab.PLAY }
             Column(Modifier.fillMaxSize()) {
                 val content = Modifier.weight(1f)
-                when (tab) {
+                when (shownTab) {
                     Tab.PLAY -> HomeScreen(
                         best = games.quickPlayScores().maxOrNull(),
                         insights = insights,
@@ -215,9 +231,16 @@ private fun Screens(
                         modifier = content,
                     )
 
-                    Tab.HISTORY -> HistoryScreen(games, today, viewModel::startQuickPlay, content)
+                    Tab.HISTORY -> HistoryScreen(
+                        games = games,
+                        today = today,
+                        onQuickPlay = viewModel::startQuickPlay,
+                        onOpen = { openGameId = it.id },
+                        modifier = content,
+                        listState = historyList,
+                    )
                 }
-                Tabs(tab, onSelect = { tab = it })
+                Tabs(tabs, shownTab, onSelect = { tab = it })
             }
         }
     }

@@ -33,6 +33,10 @@ class Results(
     val slowestFirst: List<Attempt> = attempts
         .filter { if (it.solved) !it.excluded else it.totalMillis > (averageMillis ?: 0) }
         .sortedByDescending { it.totalMillis }
+
+    /** Questions that were paused come last, because their time means nothing. */
+    val everyQuestion: List<Attempt> =
+        attempts.sortedWith(compareBy<Attempt> { it.excluded }.thenByDescending { it.totalMillis })
     val isBest = previousBest != null && score > previousBest
 
     /** Null when no pattern got faster. */
