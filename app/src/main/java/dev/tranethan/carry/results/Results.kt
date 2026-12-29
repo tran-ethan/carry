@@ -12,6 +12,7 @@ import dev.tranethan.carry.ui.toTenths
  * @property trained the patterns the player picked, empty unless this was training.
  * @property custom what was played, if it was a custom game.
  * @property changes one for each trained pattern that came up.
+ * @property ranking null unless this was calibration.
  */
 class Results(
     attempts: List<Attempt>,
@@ -21,6 +22,7 @@ class Results(
     val trained: List<Pattern> = emptyList(),
     val custom: CustomGame? = null,
     val changes: List<PatternChange> = emptyList(),
+    val ranking: RankingProgress? = null,
 ) {
     private val timed = attempts.filter { !it.excluded }
 
@@ -35,6 +37,11 @@ class Results(
     private companion object {
         const val SLOWEST_SHOWN = 3
     }
+}
+
+/** How many patterns were ranked before and after the round. */
+data class RankingProgress(val before: Int, val after: Int) {
+    val isComplete get() = after == Pattern.all.size
 }
 
 val PatternChange.gainMillis: Long get() = toTenths(beforeMillis) - toTenths(afterMillis)

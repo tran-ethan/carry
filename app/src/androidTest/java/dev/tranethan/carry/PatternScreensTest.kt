@@ -23,14 +23,19 @@ import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import dev.tranethan.carry.calibration.CalibrationScreen
+import dev.tranethan.carry.data.GameMode
 import dev.tranethan.carry.engine.Pattern
 import dev.tranethan.carry.engine.PatternReport
+import dev.tranethan.carry.engine.PatternScore
 import dev.tranethan.carry.home.HomeScreen
 import dev.tranethan.carry.patterns.Insights
 import dev.tranethan.carry.patterns.PatternDetailScreen
 import dev.tranethan.carry.patterns.PatternsScreen
 import dev.tranethan.carry.patterns.sampleDetail
 import dev.tranethan.carry.patterns.sampleReport
+import dev.tranethan.carry.results.RankingProgress
+import dev.tranethan.carry.results.Results
 import dev.tranethan.carry.results.ResultsScreen
 import dev.tranethan.carry.results.sampleTraining
 import dev.tranethan.carry.ui.Tab
@@ -88,7 +93,7 @@ class PatternScreensTest {
     fun homeSaysHowMuchIsRanked() {
         var shown by mutableStateOf(Insights(PatternReport(emptyList(), emptyList(), Pattern.all)))
         rule.setContent { CarryTheme { HomeScreen(best = null, shown, {}, {}, {}, {}, {}) } }
-        rule.onNodeWithText("The first results take two or three games.", substring = true).assertIsDisplayed()
+        rule.onNodeWithText("Calibrate gets you there sooner.", substring = true).assertIsDisplayed()
 
         shown = Insights(PatternReport(emptyList(), sampleReport.onPace, sampleReport.needsMore))
         rule.onNodeWithText("9 of 31 patterns ranked so far. Nothing has slowed you down so far.").assertIsDisplayed()
@@ -114,7 +119,7 @@ class PatternScreensTest {
         rule.onNodeWithContentDescription("Train Adding a number ending in 8")
             .performScrollTo().assertIsDisplayed().assertHeightIsAtLeast(48.dp)
         rule.onNodeWithText("9 other patterns are on pace. 3 need more questions before they can be ranked. " +
-            "Quick play fills these in as you go.")
+            "Calibrate asks only about these.")
             .performScrollTo().assertIsDisplayed()
     }
 
@@ -128,9 +133,47 @@ class PatternScreensTest {
     }
 
     @Test
+    fun calibrationFits() {
+        val report = sampleReport.copy(needsMore = Pattern.all - sampleReport.onPace.map { it.pattern }.toSet())
+        val answered = mapOf(Pattern.dividingBy(12) to 5, Pattern.timesTwoDigits(11) to 8)
+        showSmallWithLargeText { CalibrationScreen(Insights(report, answered = answered), onStart = {}) }
+        assertButtonFits("Start a round")
+        rule.onNode(hasText("Dividing by 12") and hasText("3 to go")).performScrollTo().assertIsDisplayed()
+        rule.onNode(hasText("11 times two digits") and hasText("1 to go")).performScrollTo().assertIsDisplayed()
+    }
+
+    @Test
+    fun calibrationIsOverOnceEverythingIsRanked() {
+        val report = PatternReport(emptyList(), Pattern.all.map { PatternScore(it, 9, 3_000.0, 0.0) }, emptyList())
+        rule.setContent { CarryTheme { CalibrationScreen(Insights(report), onStart = {}) } }
+        rule.onNodeWithText("Every pattern is ranked.").assertIsDisplayed()
+        rule.onNodeWithText("31 of 31 patterns ranked so far.").assertIsDisplayed()
+        rule.onNodeWithText("Start a round").assertDoesNotExist()
+    }
+
+    @Test
+    fun aRoundEndsWithWhatItRanked() {
+        var ranking by mutableStateOf(RankingProgress(before = 9, after = 14))
+        rule.setContent {
+            val results = Results(emptyList(), previousBest = null, mode = GameMode.CALIBRATION, ranking = ranking)
+            CarryTheme { ResultsScreen(results, onPlayAgain = {}, onDone = {}) }
+        }
+        rule.onNodeWithText("5 more patterns ranked").assertIsDisplayed()
+        rule.onNodeWithText("14 of 31 patterns ranked so far.").assertIsDisplayed()
+        rule.onNodeWithText("Play another round").assertIsDisplayed()
+
+        ranking = RankingProgress(before = 14, after = 14)
+        rule.onNodeWithText("Time’s up").assertIsDisplayed()
+
+        ranking = RankingProgress(before = 30, after = 31)
+        rule.onNodeWithText("Your list is ready").assertIsDisplayed()
+        rule.onNodeWithText("See your list").assertIsDisplayed()
+    }
+
+    @Test
     fun everyTabFitsOnOneLine() {
-        showSmallWithLargeText { Tabs(Tab.PATTERNS, onSelect = {}) }
-        listOf("Play", "Patterns", "History").forEach { assertEquals(listOf(it), linesOf(it)) }
+        showSmallWithLargeText { Tabs(Tab.CALIBRATE, onSelect = {}) }
+        listOf("Play", "Calibrate", "Patterns", "History").forEach { assertEquals(listOf(it), linesOf(it)) }
     }
 
     @Test
@@ -162,6 +205,6 @@ class PatternScreensTest {
         rule.setContent { CarryTheme { PatternsScreen(Insights(report), emptyList(), {}, {}, {}) } }
         rule.onNodeWithText("You are at your usual pace on every pattern.").assertIsDisplayed()
         rule.onNodeWithText("9 patterns are on pace.").assertIsDisplayed()
-        rule.onNodeWithText("Quick play fills these in", substring = true).assertDoesNotExist()
+        rule.onNodeWithText("Calibrate asks only about these", substring = true).assertDoesNotExist()
     }
 }

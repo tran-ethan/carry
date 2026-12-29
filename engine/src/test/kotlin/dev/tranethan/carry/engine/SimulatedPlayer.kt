@@ -38,14 +38,13 @@ class SimulatedPlayer(
         )
     }
 
-    /** Quick play as a new player gets it. */
-    fun firstGames(seed: Long, games: Int = 14): List<Attempt> {
+    fun calibrate(seed: Long, rounds: Int = 8): List<Attempt> {
         val random = kotlin.random.Random(seed)
-        return (1..games).fold(emptyList()) { history, _ ->
-            val filler = GapFiller(GapFiller.answersByPattern(history), random)
-            val game = mutableListOf<Attempt>()
-            repeat(QUESTIONS_PER_GAME) { game += answer(Question(filler.next(game))) }
-            history + game
+        return (1..rounds).fold(emptyList()) { history, _ ->
+            val calibration = Calibration.after(history, random)
+            val round = mutableListOf<Attempt>()
+            repeat(QUESTIONS_PER_ROUND) { round += answer(Question(calibration.next(round))) }
+            history + round
         }
     }
 
@@ -60,6 +59,6 @@ class SimulatedPlayer(
     }
 
     companion object {
-        const val QUESTIONS_PER_GAME = 38
+        const val QUESTIONS_PER_ROUND = 38
     }
 }

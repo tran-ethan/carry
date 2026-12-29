@@ -37,7 +37,7 @@ If the app goes to the background, pause the game and exclude the current questi
 
 ## Data to store
 
-- **Game:** settings, mode (quick, training, custom, and calibration from earlier versions), start time, duration, score
+- **Game:** settings, mode (quick, training, custom, calibration), start time, duration, score
 - **Attempt:** operands, operation, time to first digit, total time, number of corrections, whether it is excluded
 
 Log complete attempts from the first playable version. Use a monotonic clock for timing.
@@ -60,7 +60,7 @@ $$w = \frac{\sum_{i=1}^{n} \ln\left(t_i / t_{\text{expected},i}\right)}{n + 5}, 
 - Give recent attempts more weight and drop extreme outliers.
 - Overlapping patterns can blame each other. Accept that in version 1. Regression can separate them later.
 
-**Calibration:** happens inside Quick play, with no separate mode. The operation stays random, but the factor or divisor is one that does not have 8 answers yet, a few at a time and starting with 7, 8, 12 and 9. In simulation about 14 of the 31 patterns are ranked after 5 games and nearly all after 12. Once all are ranked, questions are fully random again. Calibrations saved by earlier versions still count.
+**Calibration:** optional 2 minute rounds on their own tab, which ask only about patterns that cannot be ranked yet. They look at every game played, take a few numbers at a time starting with 7, 8 and 9, and stay out of the Quick play scores. In simulation 7 rounds rank all 31 patterns, with about 12 ranked after 3. Quick play stays fully random and ranks patterns too, only more slowly. Calibrations of 210 questions saved by earlier versions still count.
 
 **Training:** the player picks patterns, and the game generates new questions that match them, mixed with normal questions. Default share is 40% targeted. Keep these games out of the Quick play score trend. Later, mix a few of the same patterns into normal games to check that the improvement lasts.
 
@@ -69,7 +69,7 @@ $$w = \frac{\sum_{i=1}^{n} \ln\left(t_i / t_{\text{expected},i}\right)}{n + 5}, 
 1. **Pattern engine.** Question generation, tagging, ranking, calibration and training selection. Test with simulated players who have planted weaknesses. Done when it reliably ranks the planted weakness near the top and does not invent one for an evenly paced player.
 2. **Playable game.** Theme, keypad, timer, Quick play. Done when it feels as quick as Zetamac on a real phone.
 3. **Saving.** Room, results, history. Done when nothing is lost if the app closes.
-4. **Main feature.** Slowest patterns, pattern detail, training, before-and-after results.
+4. **Main feature.** Calibration, Slowest patterns, pattern detail, training, before-and-after results.
 5. **Custom game and polish.** Ranges, exact numbers, length, settings, empty states, accessibility.
 6. **Play Store release.** New personal developer accounts need 12 testers opted in for 14 days in a row.
 
@@ -132,10 +132,11 @@ All scores, times and patterns in the pictures are sample data. Never hard-code 
 - **Pattern detail:** your time against usual pace, what makes it slow, the problems behind it, "Train only this"
 - **Game**
 - **Results:** before and after for each trained pattern, score, average, slowest problems
+- **Calibrate:** how many patterns are ranked, which are left, and "Start a round"
 - **Custom game:** operations, exact numbers or ranges, length, share from slowest patterns, save as preset
 - **History:** Quick play score chart and past games
 
-Bottom tabs: Play, Patterns, History. Settings opens from Home.
+Bottom tabs: Play, Calibrate, Patterns, History. Settings opens from Home.
 
 ## Words
 

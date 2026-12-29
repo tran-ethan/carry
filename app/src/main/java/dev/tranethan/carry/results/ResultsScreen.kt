@@ -13,6 +13,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -26,6 +27,7 @@ import dev.tranethan.carry.engine.Operation
 import dev.tranethan.carry.engine.Pattern
 import dev.tranethan.carry.engine.PatternChange
 import dev.tranethan.carry.engine.Problem
+import dev.tranethan.carry.patterns.progressText
 import dev.tranethan.carry.ui.PrimaryButton
 import dev.tranethan.carry.ui.RodRow
 import dev.tranethan.carry.ui.RodTimes
@@ -59,6 +61,12 @@ fun ResultsScreen(results: Results, onPlayAgain: () -> Unit, onDone: () -> Unit)
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
+                results.ranking?.let {
+                    Text(
+                        if (it.isComplete) stringResource(R.string.calibration_done) else progressText(it.after),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
                 if (!results.isSaved) Text(stringResource(R.string.not_saved))
                 if (results.changes.isNotEmpty()) Changes(results.changes, anyFaster = results.biggestGain != null)
             }
@@ -82,7 +90,12 @@ fun ResultsScreen(results: Results, onPlayAgain: () -> Unit, onDone: () -> Unit)
                 SecondaryButton(stringResource(R.string.done), onDone, Modifier.weight(1f))
                 PrimaryButton(
                     stringResource(
-                        if (results.mode == GameMode.TRAINING) R.string.train_again else R.string.play_again,
+                        when {
+                            results.mode == GameMode.TRAINING -> R.string.train_again
+                            results.ranking?.isComplete == true -> R.string.see_your_list
+                            results.ranking != null -> R.string.play_another_round
+                            else -> R.string.play_again
+                        },
                     ),
                     onPlayAgain,
                     Modifier.weight(2f),
@@ -95,6 +108,7 @@ fun ResultsScreen(results: Results, onPlayAgain: () -> Unit, onDone: () -> Unit)
 @Composable
 private fun title(results: Results): String {
     val gain = results.biggestGain
+    val ranking = results.ranking
     return when {
         gain != null -> stringResource(
             R.string.faster_at,
@@ -102,6 +116,9 @@ private fun title(results: Results): String {
             gain.pattern.name.replaceFirstChar { it.lowercase() },
         )
         results.mode == GameMode.TRAINING -> stringResource(R.string.training_done)
+        ranking != null && ranking.isComplete -> stringResource(R.string.list_ready)
+        ranking != null && ranking.after > ranking.before ->
+            (ranking.after - ranking.before).let { pluralStringResource(R.plurals.more_ranked, it, it) }
         results.isBest -> stringResource(R.string.best_yet)
         results.custom?.minutes == 0 -> stringResource(R.string.all_done)
         else -> stringResource(R.string.times_up)

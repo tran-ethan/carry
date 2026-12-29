@@ -35,6 +35,7 @@ import dev.tranethan.carry.ui.theme.CarryType
 
 enum class Tab(@param:StringRes val label: Int) {
     PLAY(R.string.tab_play),
+    CALIBRATE(R.string.tab_calibrate),
     PATTERNS(R.string.tab_patterns),
     HISTORY(R.string.tab_history),
 }
@@ -50,15 +51,17 @@ fun Tabs(selected: Tab, onSelect: (Tab) -> Unit) {
                         .add(WindowInsets(bottom = 8.dp))
                         .union(WindowInsets(bottom = 22.dp)),
                 )
-                .padding(start = 20.dp, top = 10.dp, end = 20.dp)
+                .padding(start = 12.dp, top = 10.dp, end = 12.dp)
                 .selectableGroup(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             Tab.entries.forEach { tab ->
                 val isSelected = tab == selected
+                val label = stringResource(tab.label)
                 Box(
                     Modifier
-                        .weight(1f)
+                        // Four equal tabs would be too narrow for the longest word on a small phone.
+                        .weight(label.length + 3f)
                         .clip(CarryShapes.key)
                         .background(if (isSelected) MaterialTheme.colorScheme.surfaceVariant else Color.Transparent)
                         .selectable(isSelected, role = Role.Tab) { onSelect(tab) }
@@ -68,7 +71,7 @@ fun Tabs(selected: Tab, onSelect: (Tab) -> Unit) {
                 ) {
                     LimitFontScale(1.3f) {
                         Text(
-                            stringResource(tab.label),
+                            label,
                             style = if (isSelected) CarryType.bodyStrong else CarryType.body,
                             maxLines = 1,
                         )

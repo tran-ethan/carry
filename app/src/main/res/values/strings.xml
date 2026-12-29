@@ -1,7 +1,7 @@
 <resources>
     <string name="app_name">Carry</string>
     <string name="home_title">How many can you solve in two minutes?</string>
-    <string name="how_ranking_works">Quick play also finds what slows you down. The first results take two or three games.</string>
+    <string name="how_ranking_works">Quick play also finds what slows you down, a little at a time. Calibrate gets you there sooner.</string>
     <string name="ranked_so_far">%1$d of %2$d patterns ranked so far.</string>
     <string name="quick_play">Quick play</string>
     <string name="quick_play_summary">2 min, all four operations</string>
@@ -40,9 +40,11 @@
     <string name="today">Today</string>
     <string name="yesterday">Yesterday</string>
     <string name="all_done">All done</string>
+    <string name="tab_calibrate">Calibrate</string>
     <string name="tab_patterns">Patterns</string>
     <string name="training">Training</string>
-    <string name="calibration">Finding your slowest patterns</string>
+    <string name="calibration">Calibration</string>
+    <string name="calibration_summary">2 min, patterns not ranked yet</string>
     <string name="every_kind_of_sum">Every kind of sum</string>
     <string name="pattern_and_more">%1$s and %2$d more</string>
 
@@ -64,7 +66,7 @@
     <string name="rod_legend_size">Grey is your usual pace for problems this size. Blue is the extra time.</string>
     <string name="no_slow_patterns_yet">Nothing has slowed you down so far.</string>
     <string name="nothing_ranked_yet">Your slowest patterns will show up here once you have answered some questions.</string>
-    <string name="quick_play_ranks">Quick play fills these in as you go.</string>
+    <string name="calibrate_ranks">Calibrate asks only about these.</string>
     <string name="tick_a_pattern">Tick a pattern to train it</string>
     <string name="train_pattern">Train %1$s</string>
     <plurals name="others_on_pace">
@@ -109,6 +111,21 @@
     <string name="when_you_do_not">When you don’t</string>
     <string name="when_it_does_not">When it doesn’t</string>
     <string name="when_it_is_not">When it isn’t</string>
+
+    <string name="calibration_title">Find what slows you down</string>
+    <string name="calibration_about">2 minute rounds that ask about what is not ranked yet. Every game you have played counts.</string>
+    <string name="calibration_rounds">It takes about 7 rounds to rank everything, and your list grows along the way.</string>
+    <string name="calibration_done">Every pattern is ranked.</string>
+    <string name="start_round">Start a round</string>
+    <string name="still_to_rank">Still to rank</string>
+    <string name="answers_to_go">%1$d to go</string>
+    <plurals name="more_ranked">
+        <item quantity="one">%1$d more pattern ranked</item>
+        <item quantity="other">%1$d more patterns ranked</item>
+    </plurals>
+    <string name="list_ready">Your list is ready</string>
+    <string name="see_your_list">See your list</string>
+    <string name="play_another_round">Play another round</string>
 
     <string name="faster_at">You’re %1$s faster at %2$s</string>
     <string name="training_done">Training done</string>

@@ -18,15 +18,14 @@ import dev.tranethan.carry.engine.Pattern
 import dev.tranethan.carry.engine.Problem
 import kotlinx.coroutines.flow.Flow
 
-/** Calibrations can no longer be played, but the ones already saved still count and show in the history. */
 enum class GameMode { QUICK_PLAY, TRAINING, CALIBRATION, CUSTOM }
 
 enum class GameState { UNFINISHED, COMPLETE, ENDED_EARLY }
 
 /**
- * @property settings the ids of the patterns mixed into the game, if any. For calibration, its seed. For
- * a custom game, its rules and then the patterns.
- * @property durationMillis 0 for no time limit.
+ * @property settings the ids of the patterns mixed into the game, if any. For a custom
+ * game, its rules and then the patterns.
+ * @property durationMillis 0 for no time limit. A calibration without one is from before they had rounds.
  */
 @Entity(tableName = "game")
 data class GameRecord(
@@ -109,10 +108,19 @@ data class AttemptRecord(
 
 @Dao
 interface GameDao {
-    @Query("SELECT * FROM game WHERE state != 'UNFINISHED' OR mode = 'CALIBRATION' ORDER BY startedAt DESC, id DESC")
+    // An unfinished calibration from before they had rounds cannot be continued, so it counts as ended.
+    @Query(
+        "SELECT * FROM game " +
+            "WHERE state != 'UNFINISHED' OR (mode = 'CALIBRATION' AND durationMillis = 0) " +
+            "ORDER BY startedAt DESC, id DESC",
+    )
     fun endedGames(): Flow<List<GameRecord>>
 
-    @Query("SELECT * FROM game WHERE state = 'UNFINISHED' AND mode != 'CALIBRATION' ORDER BY id DESC LIMIT 1")
+    @Query(
+        "SELECT * FROM game " +
+            "WHERE state = 'UNFINISHED' AND NOT (mode = 'CALIBRATION' AND durationMillis = 0) " +
+            "ORDER BY id DESC LIMIT 1",
+    )
     fun unfinishedGame(): GameRecord?
 
     @Query("SELECT * FROM attempt WHERE gameId = :gameId ORDER BY id")

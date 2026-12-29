@@ -48,7 +48,9 @@ data class PatternReport(
     val slow: List<PatternScore>,
     val onPace: List<PatternScore>,
     val needsMore: List<Pattern>,
-)
+) {
+    val rankedCount: Int get() = slow.size + onPace.size
+}
 
 object PatternRanker {
     const val MIN_ATTEMPTS = 8

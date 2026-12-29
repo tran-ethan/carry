@@ -40,6 +40,7 @@ import androidx.compose.ui.unit.sp
 import dev.tranethan.carry.R
 import dev.tranethan.carry.engine.Pattern
 import dev.tranethan.carry.patterns.Insights
+import dev.tranethan.carry.patterns.progressText
 import dev.tranethan.carry.patterns.sampleReport
 import dev.tranethan.carry.patterns.slowerText
 import dev.tranethan.carry.patterns.trainText
@@ -89,7 +90,7 @@ fun HomeScreen(
                         Headline(stringResource(R.string.home_title))
                         Text(
                             if (insights.isAnythingRanked) {
-                                progressText(insights) + " " + stringResource(R.string.no_slow_patterns_yet)
+                                progressText(insights.report.rankedCount) + " " + stringResource(R.string.no_slow_patterns_yet)
                             } else {
                                 stringResource(R.string.how_ranking_works)
                             },
@@ -195,10 +196,6 @@ private fun Headline(text: String) {
 }
 
 @Composable
-private fun progressText(insights: Insights) =
-    stringResource(R.string.ranked_so_far, insights.rankedCount, Pattern.all.size)
-
-@Composable
 private fun Slowest(insights: Insights, onTrain: (List<Pattern>) -> Unit, onChoosePatterns: () -> Unit) {
     val slowest = insights.slowest
     Headline(
@@ -226,7 +223,7 @@ private fun Slowest(insights: Insights, onTrain: (List<Pattern>) -> Unit, onChoo
             if (insights.isEverythingRanked) {
                 stringResource(R.string.rod_legend)
             } else {
-                stringResource(R.string.rod_legend) + " " + progressText(insights)
+                stringResource(R.string.rod_legend) + " " + progressText(insights.report.rankedCount)
             },
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             style = CarryType.small,

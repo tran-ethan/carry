@@ -26,6 +26,7 @@ import androidx.compose.ui.Modifier
 import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.APPLICATION_KEY
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import dev.tranethan.carry.calibration.CalibrationScreen
 import dev.tranethan.carry.custom.CustomGame
 import dev.tranethan.carry.custom.CustomGameScreen
 import dev.tranethan.carry.data.GameMode
@@ -142,9 +143,15 @@ private fun Screens(
             results = results,
             onPlayAgain = {
                 when (results.mode) {
-                    GameMode.QUICK_PLAY, GameMode.CALIBRATION -> viewModel.startQuickPlay()
+                    GameMode.QUICK_PLAY -> viewModel.startQuickPlay()
                     GameMode.TRAINING -> train(results.trained)
                     GameMode.CUSTOM -> results.custom?.let(playCustom)
+                    GameMode.CALIBRATION -> if (results.ranking?.isComplete == true) {
+                        tab = Tab.PATTERNS
+                        viewModel.leave()
+                    } else {
+                        viewModel.startCalibration()
+                    }
                 }
             },
             onDone = viewModel::leave,
@@ -190,6 +197,8 @@ private fun Screens(
                         onSettings = { page = Page.SETTINGS },
                         modifier = content,
                     )
+
+                    Tab.CALIBRATE -> CalibrationScreen(insights, viewModel::startCalibration, content)
 
                     Tab.PATTERNS -> PatternsScreen(
                         insights = insights,

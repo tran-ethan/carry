@@ -130,6 +130,9 @@ fun PatternsScreen(
 }
 
 @Composable
+fun progressText(rankedCount: Int) = stringResource(R.string.ranked_so_far, rankedCount, Pattern.all.size)
+
+@Composable
 fun trainText(count: Int) =
     if (count == 1) stringResource(R.string.train_one) else stringResource(R.string.train_these, count)
 
@@ -206,7 +209,7 @@ private fun Others(report: PatternReport) {
             val text = if (onPace == 0) R.plurals.patterns_need_more else R.plurals.need_more
             pluralStringResource(text, needMore, needMore)
         },
-        if (needMore == 0) null else stringResource(R.string.quick_play_ranks),
+        if (needMore == 0) null else stringResource(R.string.calibrate_ranks),
     )
     if (sentences.isEmpty()) return
     Column(Modifier.padding(start = 20.dp, top = 14.dp, end = 20.dp)) {

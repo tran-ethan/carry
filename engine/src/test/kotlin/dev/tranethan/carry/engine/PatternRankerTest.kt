@@ -134,7 +134,7 @@ class PatternRankerTest {
 
     @Test
     fun `player time and usual time agree with the slowdown`() {
-        val history = SimulatedPlayer(5, mapOf(times7 to 0.5)).firstGames(5)
+        val history = SimulatedPlayer(5, mapOf(times7 to 0.5)).calibrate(5)
         val report = PatternRanker.rank(history)
         for (score in report.slow + report.onPace) {
             assertTrue(abs(score.playerMillis / score.usualMillis - 1 - score.slowdown) < 1e-9)

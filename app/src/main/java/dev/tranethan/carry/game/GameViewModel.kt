@@ -15,7 +15,7 @@ import dev.tranethan.carry.data.SettingsStore
 import dev.tranethan.carry.data.patternsToCheck
 import dev.tranethan.carry.data.toSettings
 import dev.tranethan.carry.engine.Attempt
-import dev.tranethan.carry.engine.GapFiller
+import dev.tranethan.carry.engine.Calibration
 import dev.tranethan.carry.engine.Pattern
 import dev.tranethan.carry.engine.PatternRanker
 import dev.tranethan.carry.engine.Question
@@ -23,6 +23,7 @@ import dev.tranethan.carry.engine.QuestionGenerator
 import dev.tranethan.carry.engine.QuestionRules
 import dev.tranethan.carry.engine.Training
 import dev.tranethan.carry.patterns.Insights
+import dev.tranethan.carry.results.RankingProgress
 import dev.tranethan.carry.results.Results
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -65,7 +66,12 @@ class GameViewModel(private val store: GameStore, val settingsStore: SettingsSto
     init {
         viewModelScope.launch {
             store.unfinishedGame()?.let {
-                open(it, startsPaused = true, answered = GapFiller.answersByPattern(it.history()))
+                val calibration = if (it.mode == GameMode.CALIBRATION) {
+                    withContext(Dispatchers.Default) { Calibration.after(it.history()) }
+                } else {
+                    null
+                }
+                open(it, startsPaused = true, calibration)
             }
             settings.filterNotNull().first()
             isLoading = false
@@ -79,6 +85,14 @@ class GameViewModel(private val store: GameStore, val settingsStore: SettingsSto
 
     fun startTraining(patterns: List<Pattern>) =
         start(store.begin(GameMode.TRAINING, Game.QUICK_PLAY_MILLIS, patterns.toSettings()))
+
+    fun startCalibration() {
+        val insights = insights.value ?: return
+        start(
+            store.begin(GameMode.CALIBRATION, Game.QUICK_PLAY_MILLIS),
+            Calibration(insights.report.needsMore, insights.answered),
+        )
+    }
 
     fun startCustom(custom: CustomGame) {
         val patterns = if (custom.slowShare == 0) {
@@ -113,13 +127,12 @@ class GameViewModel(private val store: GameStore, val settingsStore: SettingsSto
         results = null
     }
 
-    private fun start(recording: GameStore.Recording) {
-        open(recording, startsPaused = false, answered = insights.value?.answered.orEmpty())
+    private fun start(recording: GameStore.Recording, calibration: Calibration? = null) {
+        open(recording, startsPaused = false, calibration)
         tickWhilePlaying()
     }
 
-    /** @param answered how many answers each pattern had before this game. */
-    private fun open(recording: GameStore.Recording, startsPaused: Boolean, answered: Map<Pattern, Int>) {
+    private fun open(recording: GameStore.Recording, startsPaused: Boolean, calibration: Calibration?) {
         this.recording = recording
         results = null
         game = Game(
@@ -129,24 +142,21 @@ class GameViewModel(private val store: GameStore, val settingsStore: SettingsSto
             earlierPlayedMillis = recording.earlierPlayedMillis,
             startsPaused = startsPaused,
             onProgress = recording::save,
-            nextQuestion = questions(recording, answered),
+            nextQuestion = questions(recording, calibration),
         )
     }
 
-    private fun questions(recording: GameStore.Recording, answered: Map<Pattern, Int>): (List<Attempt>) -> Question {
+    private fun questions(recording: GameStore.Recording, calibration: Calibration?): (List<Attempt>) -> Question {
         val patterns = recording.patterns
         val custom = recording.custom
         return when {
+            calibration != null -> { attempts -> Question(calibration.next(attempts)) }
             custom != null -> {
                 val next = mixed(patterns, custom.slowShare / 100.0, custom.rules());
                 { next(it).copy(representative = false) }
             }
             recording.mode == GameMode.TRAINING -> mixed(patterns, Training.DEFAULT_SHARE)
-            else -> {
-                val next = mixed(patterns, CHECKING_SHARE)
-                val filler = GapFiller(answered);
-                { attempts -> next(attempts).let { if (it.target == null) Question(filler.next(attempts)) else it } }
-            }
+            else -> mixed(patterns, CHECKING_SHARE)
         }
     }
 
@@ -199,6 +209,17 @@ class GameViewModel(private val store: GameStore, val settingsStore: SettingsSto
             } else {
                 withContext(Dispatchers.Default) {
                     PatternRanker.compare(recording.history(), game.attempts, trained)
+                }
+            },
+            ranking = if (recording.mode != GameMode.CALIBRATION) {
+                null
+            } else {
+                withContext(Dispatchers.Default) {
+                    val history = recording.history()
+                    RankingProgress(
+                        before = PatternRanker.rank(history).rankedCount,
+                        after = PatternRanker.rank(history + game.attempts).rankedCount,
+                    )
                 }
             },
         )

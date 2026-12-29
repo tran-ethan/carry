@@ -57,11 +57,17 @@ class TrainingFlowTest {
         AttemptRecord(Attempt(Problem(factor, Operation.MULTIPLICATION, 20 + it), millis / 2, millis))
     }
 
-    private fun game(mode: GameMode, state: GameState, settings: String? = null, playedMillis: Long = 120_000) = GameRecord(
+    private fun game(
+        mode: GameMode,
+        state: GameState,
+        settings: String? = null,
+        playedMillis: Long = 120_000,
+        durationMillis: Long = 120_000,
+    ) = GameRecord(
         mode = mode,
         settings = settings,
         startedAt = System.currentTimeMillis(),
-        durationMillis = if (mode == GameMode.CALIBRATION) 0 else 120_000,
+        durationMillis = durationMillis,
         playedMillis = playedMillis,
         score = 80,
         state = state,
@@ -76,10 +82,11 @@ class TrainingFlowTest {
         runBlocking { database.store.endedGames.first { it.size == count } }
 
     @Test
-    fun quickPlayAsksForWhatIsNotRankedYet() {
+    fun aCalibrationRoundAsksForWhatIsNotRankedYet() {
         openApp()
-        waitFor("Quick play")
-        rule.onNodeWithText("Quick play").performClick()
+        waitFor("Calibrate")
+        rule.onNodeWithText("Calibrate").performClick()
+        rule.onNodeWithText("Start a round").performClick()
         val numbers = List(12) { rule.solve() }.mapNotNull {
             when (it.operation) {
                 Operation.MULTIPLICATION -> it.left
@@ -87,13 +94,43 @@ class TrainingFlowTest {
                 else -> null
             }
         }
-        assertTrue("$numbers", numbers.all { it in listOf(7, 8, 12) })
+        assertTrue("$numbers", numbers.all { it in listOf(7, 8, 9) })
+        rule.onNodeWithContentDescription("End game").performClick()
+
+        val game = endedGames(1).single()
+        assertEquals(GameMode.CALIBRATION, game.mode)
+        assertEquals(120_000, game.durationMillis)
+        waitFor("Still to rank")
+        rule.onNodeWithText("Play").performClick()
+        rule.onNodeWithText("Best").assertDoesNotExist()
+        rule.onNodeWithText("History").performClick()
+        rule.onNodeWithText("Calibration").assertIsDisplayed()
+    }
+
+    @Test
+    fun aCalibrationRoundContinuesAfterTheAppClosesAndLeadsToTheNext() {
+        database.dao.save(
+            game(GameMode.QUICK_PLAY, GameState.COMPLETE),
+            (2..9).filter { it != 7 }.flatMap { times(it, 10, 4_000) },
+        )
+        database.dao.save(
+            game(GameMode.CALIBRATION, GameState.UNFINISHED, playedMillis = 119_000),
+            times(7, 10, 7_000),
+        )
+        openApp()
+        waitFor("Paused")
+        rule.onNodeWithText("Keep going").performClick()
+        waitFor("1 more pattern ranked")
+        rule.onNodeWithText("Play another round").performClick()
+        rule.solve()
+        rule.onNodeWithContentDescription("End game").performClick()
+        assertEquals(listOf(GameMode.CALIBRATION, GameMode.CALIBRATION, GameMode.QUICK_PLAY), endedGames(3).map { it.mode })
     }
 
     @Test
     fun aCalibrationFromBeforeStillCountsAndIsNotContinued() {
         database.dao.save(
-            game(GameMode.CALIBRATION, GameState.UNFINISHED, settings = "4", playedMillis = 65_000),
+            game(GameMode.CALIBRATION, GameState.UNFINISHED, settings = "4", playedMillis = 65_000, durationMillis = 0),
             (2..9).flatMap { times(it, 10, if (it == 7) 7_000 else 4_000) },
         )
         openApp()
@@ -101,7 +138,7 @@ class TrainingFlowTest {
         rule.onNodeWithText("Paused").assertDoesNotExist()
         rule.onNode(hasText("7 times two digits")).assertIsDisplayed()
         rule.onNodeWithText("History").performClick()
-        rule.onNodeWithText("Finding your slowest patterns").assertIsDisplayed()
+        rule.onNodeWithText("Calibration").assertIsDisplayed()
         rule.onNode(hasText("Ended after 1:05")).assertIsDisplayed()
     }
 
