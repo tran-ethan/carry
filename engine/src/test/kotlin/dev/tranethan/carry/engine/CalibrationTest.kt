@@ -23,7 +23,6 @@ class CalibrationTest {
     @Test
     fun `every round ranks more, and seven or eight rank everything`() {
         val averages = (2..7).map { ranked(it).average() }
-        println("ranked after 2 to 7 rounds: $averages, all after 7: ${ranked(7).count { it == 31 }}, after 8: ${ranked(8).count { it == 31 }} of 200")
         assertTrue("$averages", averages.zipWithNext().all { (before, after) -> after > before })
         assertTrue("$averages", averages[1] >= 10)
         assertTrue("$averages", averages.last() >= 30)

@@ -25,6 +25,18 @@ class ResultsTest {
     }
 
     @Test
+    fun `a question the player was stuck on is listed, but is not solved`() {
+        fun results(millis: Long) =
+            Results(listOf(attempt(2_000), attempt(4_000), attempt(millis).copy(solved = false)), previousBest = 2)
+        val stuck = results(9_000)
+        assertEquals(2, stuck.score)
+        assertFalse(stuck.isBest)
+        assertEquals(3_000L, stuck.averageMillis)
+        assertEquals(listOf(9_000L, 4_000L, 2_000L), stuck.slowest.map { it.totalMillis })
+        assertEquals(listOf(4_000L, 2_000L), results(2_500).slowest.map { it.totalMillis })
+    }
+
+    @Test
     fun `the three slowest are listed, slowest first`() {
         val results = Results(listOf(2L, 5, 3, 9, 1).map { attempt(it) }, null)
         assertEquals(listOf(9L, 5, 3), results.slowest.map { it.totalMillis })

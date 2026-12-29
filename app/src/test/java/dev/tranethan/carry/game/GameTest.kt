@@ -133,7 +133,38 @@ class GameTest {
         assertEquals(Phase.FINISHED, game.phase)
         assertEquals(0, game.score)
         assertEquals(0, game.remainingMillis)
+        assertFalse(game.attempts.single().solved)
+    }
+
+    @Test
+    fun `the question open when time runs out is kept with its time, but does not score`() {
+        type("602", millisEach = 1_000)
+        now += 100_000
+        type("9", millisEach = 5_000)
+        game.delete()
+        now += 60_000
+        game.tick()
+        game.tick()
+        assertEquals(1, game.score)
+        val stuck = Attempt(second, firstDigitMillis = 105_000, totalMillis = 117_000, corrections = 1, solved = false)
+        assertEquals(stuck, game.attempts.last())
+        assertEquals(2, game.attempts.size)
+    }
+
+    @Test
+    fun `a question that was paused or ended by the player is not kept when it is unsolved`() {
+        game.pause()
+        game.resume()
+        now += 120_000
+        game.tick()
+        assertEquals(Phase.FINISHED, game.phase)
         assertTrue(game.attempts.isEmpty())
+
+        val endless = Game(clock = { now }, durationMillis = null) { Question(first) }
+        endless.start()
+        now += 9_000
+        endless.finish()
+        assertTrue(endless.attempts.isEmpty())
     }
 
     @Test

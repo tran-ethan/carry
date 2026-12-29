@@ -24,11 +24,15 @@ class Results(
     val changes: List<PatternChange> = emptyList(),
     val ranking: RankingProgress? = null,
 ) {
-    private val timed = attempts.filter { !it.excluded }
+    private val timed = attempts.filter { it.solved && !it.excluded }
 
-    val score = attempts.size
+    val score = attempts.count { it.solved }
     val averageMillis: Long? = if (timed.isEmpty()) null else timed.sumOf { it.totalMillis } / timed.size
-    val slowest: List<Attempt> = timed.sortedByDescending { it.totalMillis }.take(SLOWEST_SHOWN)
+
+    /** Can include the question that was open when time ran out, if the player was stuck on it. */
+    val slowest: List<Attempt> = attempts
+        .filter { if (it.solved) !it.excluded else it.totalMillis > (averageMillis ?: 0) }
+        .sortedByDescending { it.totalMillis }.take(SLOWEST_SHOWN)
     val isBest = previousBest != null && score > previousBest
 
     /** Null when no pattern got faster. */

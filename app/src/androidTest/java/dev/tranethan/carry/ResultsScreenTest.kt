@@ -37,7 +37,7 @@ class ResultsScreenTest {
     fun everythingCanBeReachedOnASmallScreenWithLargeText() {
         val actions = mutableListOf<String>()
         val attempts = listOf(1_200, 1_100, 1_000).map {
-            Attempt(Problem(it, Operation.DIVISION, 10), 9_000, 10L * it)
+            Attempt(Problem(it, Operation.DIVISION, 10), 9_000, 10L * it, solved = it != 1_200)
         }
         rule.setContent {
             CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, fontScale = 2f)) {
@@ -55,6 +55,7 @@ class ResultsScreenTest {
         rule.onNodeWithText("Your best is 46").assertIsDisplayed()
         rule.onNodeWithText("This game could not be saved. Your phone may be out of space.").assertIsDisplayed()
         rule.onNode(hasText("1000 ÷ 10 = 100") and hasText("10.0\u00A0s")).performScrollTo().assertIsDisplayed()
+        rule.onNode(hasText("1200 ÷ 10 = 120") and hasText("12.0\u00A0s, not solved")).performScrollTo().assertIsDisplayed()
         listOf("Play again", "Done").forEach {
             val button = rule.onNodeWithText(it).assertHeightIsAtLeast(56.dp)
             assertTrue(button.getUnclippedBoundsInRoot().bottom <= 640.dp)

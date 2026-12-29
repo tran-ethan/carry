@@ -96,10 +96,10 @@ object PatternRanker {
         return patterns.mapNotNull { pattern ->
             val ratios = ratios(pattern, groups)
             val (earlier, later) = ratios.partition { it.index < history.size }
-            if (earlier.size < MIN_ATTEMPTS || later.isEmpty()) return@mapNotNull null
-
             val all = Sample(pattern, ratios)
             val before = Sample(pattern, earlier)
+            if (before.attempts < MIN_ATTEMPTS || later.isEmpty()) return@mapNotNull null
+
             // Both sides are shrunk alike. Otherwise more attempts alone would make a slow pattern slower.
             val beforeMillis = all.usualMillis * exp(before.mean * all.shrinkage)
             val afterMillis = all.usualMillis * exp(all.mean * all.shrinkage)
@@ -120,7 +120,7 @@ object PatternRanker {
         score = sample.toScore(),
         cause = cause(sample, spread),
         firstDigitMillis = sample.toScore().playerMillis * sample.firstDigitShare,
-        problems = sample.kept.groupBy { it.attempt.problem }
+        problems = sample.kept.filter { it.attempt.solved }.groupBy { it.attempt.problem }
             .map { (problem, asked) ->
                 ProblemTime(
                     problem = problem,
@@ -151,15 +151,22 @@ object PatternRanker {
         val logTime = ln(attempt.totalMillis.toDouble())
     }
 
-    private class Ratio(private val timed: Timed, val logUsual: Double, val referenceSize: Int) {
+    private class Ratio(
+        private val timed: Timed,
+        val logUsual: Double,
+        val referenceSize: Int,
+        limit: Double = Double.MAX_VALUE,
+    ) {
         val index get() = timed.index
         val attempt get() = timed.attempt
-        val value = timed.logTime - logUsual
+        val value = minOf(timed.logTime - logUsual, limit)
+
+        fun cappedAt(limit: Double) = Ratio(timed, logUsual, referenceSize, limit)
     }
 
     /** @property attempts includes outliers, which count as practice but not towards the time. */
     private class Sample(val pattern: Pattern, ratios: List<Ratio>) {
-        val attempts = ratios.size
+        val attempts = ratios.count { it.attempt.solved }
         val kept = withoutOutliers(ratios) { it.value }
         private val weights = kept.indices.map { 0.5.pow((kept.lastIndex - it) / HALF_LIFE) }
         private val totalWeight = weights.sum()
@@ -195,17 +202,25 @@ object PatternRanker {
 
     private fun samples(groups: Map<SizeGroup, List<Timed>>) = Pattern.all.map { Sample(it, ratios(it, groups)) }
 
-    private fun ratios(pattern: Pattern, groups: Map<SizeGroup, List<Timed>>): List<Ratio> =
-        groups.filterKeys { it.operation == pattern.operation }.values
+    private fun ratios(pattern: Pattern, groups: Map<SizeGroup, List<Timed>>): List<Ratio> {
+        val ratios = groups.filterKeys { it.operation == pattern.operation }.values
             .flatMap { ratios(pattern, it) }
             .sortedBy { it.index }
             .takeLast(MAX_ATTEMPTS_USED)
+        val solved = ratios.filter { it.attempt.solved }
+        val mean = Sample(pattern, solved).mean
+        val limit = centre(solved.map { it.value }) + outlierLimit
+        // Running out of time only shows that the answer takes longer than this. A short time says nothing,
+        // and a very long one is capped, or the questions the player was most stuck on would be outliers.
+        return ratios.filter { it.attempt.solved || it.value > mean }
+            .map { if (it.attempt.solved) it else it.cappedAt(limit) }
+    }
 
     // A pattern left in its own reference hides itself. Borrowing is half of all subtractions, so a
     // player 50% slower at it would look only 20% slower.
     private fun ratios(pattern: Pattern, group: List<Timed>): List<Ratio> {
         val (matching, others) = group.partition { pattern.matches(it.attempt.problem) }
-        val reference = Reference.of(others) ?: return emptyList()
+        val reference = Reference.of(others.filter { it.attempt.solved }) ?: return emptyList()
         return matching.takeLast(MAX_ATTEMPTS_USED).map { Ratio(it, reference.logUsualAt(it.index), reference.windowSize) }
     }
 
@@ -240,10 +255,11 @@ object PatternRanker {
     // Measured from the middle of the list itself, so a very slow pattern keeps its attempts. The
     // centre is a real value: halfway between two distant ones, it could be too far from them all.
     private fun <T> withoutOutliers(items: List<T>, value: (T) -> Double): List<T> {
-        if (items.isEmpty()) return items
-        val centre = items.map(value).sorted()[(items.size - 1) / 2]
+        val centre = centre(items.map(value))
         return items.filter { abs(value(it) - centre) <= outlierLimit }
     }
+
+    private fun centre(values: List<Double>) = if (values.isEmpty()) 0.0 else values.sorted()[(values.size - 1) / 2]
 
     private fun median(values: List<Double>): Double {
         if (values.isEmpty()) return 0.0

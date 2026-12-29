@@ -42,6 +42,8 @@ class PlantedWeaknessTest {
         val calibrated = reports { player, seed -> player.calibrate(seed) }
         val regular = reports { player, seed -> player.quickPlay(seed, 50 * 38) }
         assertTrue(calibrated.count { it.slow.isEmpty() } >= 0.85 * players)
+        val againstTheClock = reports { player, seed -> player.quickPlayGames(seed, 25) }
         assertTrue(regular.count { it.slow.isEmpty() } >= 0.9 * players)
+        assertTrue(againstTheClock.count { it.slow.isEmpty() } >= 0.9 * players)
     }
 }

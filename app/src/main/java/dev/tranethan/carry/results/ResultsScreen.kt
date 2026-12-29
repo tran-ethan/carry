@@ -76,8 +76,9 @@ fun ResultsScreen(results: Results, onPlayAgain: () -> Unit, onDone: () -> Unit)
                 Figure(results.score.toString(), stringResource(R.string.solved))
                 results.averageMillis?.let { Figure(secondsText(it), stringResource(R.string.on_average)) }
             }
-            if (results.slowest.isNotEmpty()) Slowest(results.slowest)
-            if (results.score == 0) {
+            if (results.slowest.isNotEmpty()) {
+                Slowest(results.slowest)
+            } else if (results.score == 0) {
                 Text(
                     stringResource(R.string.no_answers),
                     Modifier.padding(top = 12.dp),
@@ -192,7 +193,8 @@ private fun Slowest(attempts: List<Attempt>) {
                 Modifier.weight(1f),
                 style = CarryType.heading,
             )
-            Text(secondsText(attempt.totalMillis))
+            val time = secondsText(attempt.totalMillis)
+            Text(if (attempt.solved) time else stringResource(R.string.not_solved, time))
         }
     }
 }

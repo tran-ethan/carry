@@ -118,6 +118,23 @@ class SavingTest {
     }
 
     @Test
+    fun theQuestionOpenWhenTimeRunsOutIsKept() {
+        database.dao.save(
+            game(1, GameState.UNFINISHED, playedMillis = 118_500),
+            listOf(AttemptRecord(attempt.copy(totalMillis = 1_000))),
+        )
+        openApp()
+        waitFor("Paused")
+        rule.onNodeWithText("Keep going").performClick()
+        waitFor("Time’s up")
+        waitFor("1.5\u00A0s, not solved")
+        rule.assertScore(1)
+        val game = runBlocking { database.store.endedGames.first { it.isNotEmpty() } }.single()
+        assertEquals(1, game.score)
+        assertEquals(listOf(true, false), database.dao.attempts(game.id).map { it.solved })
+    }
+
+    @Test
     fun aGameEndedEarlyIsListedButIsNotAScore() {
         database.dao.save(game(9, GameState.ENDED_EARLY, playedMillis = 45_900), listOf(AttemptRecord(attempt)))
         openApp()
@@ -207,6 +224,7 @@ class SavingTest {
                 corrections = index,
                 excluded = index == 1,
                 representative = index != 2,
+                solved = index != 3,
             )
         }
         val recording = database.store.begin(GameMode.QUICK_PLAY, 120_000)

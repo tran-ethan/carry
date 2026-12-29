@@ -59,6 +59,34 @@ class PatternRankerTest {
         assertEquals(times7, PatternRanker.rank(steady + times(7, 8, 9_000)).slow.first().pattern)
     }
 
+    private fun outOfTime(factor: Int, millis: Long, count: Int = 1) =
+        times(factor, count, millis).map { it.copy(solved = false) }
+
+    @Test
+    fun `being stuck when time runs out makes a pattern slower, up to a limit`() {
+        val history = steady + times(7, 8, 6_000)
+        fun slowdown(millis: Long) = PatternRanker.rank(history + outOfTime(7, millis)).score(times7).slowdown
+        val before = PatternRanker.rank(history).score(times7).slowdown
+        assertTrue(slowdown(12_000) > before + 0.03)
+        assertTrue(slowdown(18_000) > slowdown(12_000))
+        assertEquals(slowdown(18_000), slowdown(100_000), 0.001)
+    }
+
+    @Test
+    fun `time running out early says nothing about a pattern`() {
+        val history = steady + times(7, 8, 6_000)
+        val report = PatternRanker.rank(history)
+        assertEquals(report, PatternRanker.rank(history + outOfTime(7, 500)))
+        assertEquals("slower than usual, but not for this pattern", report, PatternRanker.rank(history + outOfTime(7, 5_000)))
+    }
+
+    @Test
+    fun `an unsolved question is not an answer and does not change the usual time`() {
+        assertTrue(times7 in PatternRanker.rank(steady + times(7, 7, 9_000) + outOfTime(7, 9_000, count = 5)).needsMore)
+        val stuckElsewhere = steady + times(7, 8, 6_000) + outOfTime(8, 11_000, count = 5)
+        assertEquals(4_000.0, PatternRanker.rank(stuckElsewhere).score(times7).usualMillis, 1.0)
+    }
+
     @Test
     fun `one long distraction does not make a pattern slow`() {
         val report = PatternRanker.rank(steady + times(7, 9, 4_000) + times(7, 1, 90_000))

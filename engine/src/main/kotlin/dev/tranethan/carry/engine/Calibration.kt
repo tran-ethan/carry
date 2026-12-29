@@ -64,7 +64,7 @@ class Calibration(
             Calibration(PatternRanker.rank(history).needsMore, answersByPattern(history), random)
 
         fun answersByPattern(attempts: List<Attempt>): Map<Pattern, Int> = attempts
-            .filter { !it.excluded && isUsualSize(it.problem) }
+            .filter { it.solved && !it.excluded && isUsualSize(it.problem) }
             .flatMap { Pattern.matching(it.problem) }
             .groupingBy { it }.eachCount()
 

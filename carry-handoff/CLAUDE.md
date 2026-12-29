@@ -35,10 +35,12 @@ Default "Quick play" matches Zetamac:
 
 If the app goes to the background, pause the game and exclude the current question from statistics.
 
+If time runs out on a question, keep it as unsolved with the time spent on it. It does not score or count towards averages.
+
 ## Data to store
 
 - **Game:** settings, mode (quick, training, custom, calibration), start time, duration, score
-- **Attempt:** operands, operation, time to first digit, total time, number of corrections, whether it is excluded
+- **Attempt:** operands, operation, time to first digit, total time, number of corrections, whether it is excluded, whether it was solved
 
 Log complete attempts from the first playable version. Use a monotonic clock for timing.
 
@@ -58,6 +60,7 @@ $$w = \frac{\sum_{i=1}^{n} \ln\left(t_i / t_{\text{expected},i}\right)}{n + 5}, 
 - The size groups behind the expected time must be broad (operation plus digit counts). If they are as narrow as a pattern, they hide the slowness being measured.
 - Rank a pattern only after 8 attempts. Before that, list it as needing more questions.
 - Give recent attempts more weight and drop extreme outliers.
+- An unsolved question only shows that the answer takes longer than the time spent. It can make a pattern slower, never faster, up to 3 times the player's middle time for it. It is not one of the 8 attempts and never part of the usual time.
 - Overlapping patterns can blame each other. Accept that in version 1. Regression can separate them later.
 
 **Calibration:** optional 2 minute rounds on their own tab, which ask only about patterns that cannot be ranked yet. They look at every game played, take a few numbers at a time starting with 7, 8 and 9, and stay out of the Quick play scores. In simulation 7 rounds rank all 31 patterns, with about 12 ranked after 3. Quick play stays fully random and ranks patterns too, only more slowly. Calibrations of 210 questions saved by earlier versions still count.

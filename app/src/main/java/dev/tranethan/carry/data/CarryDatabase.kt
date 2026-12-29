@@ -1,5 +1,7 @@
 package dev.tranethan.carry.data
 
+import androidx.room.AutoMigration
+import androidx.room.ColumnInfo
 import androidx.room.Dao
 import androidx.room.Database
 import androidx.room.Entity
@@ -84,6 +86,7 @@ data class AttemptRecord(
     val corrections: Int,
     val excluded: Boolean,
     val representative: Boolean,
+    @ColumnInfo(defaultValue = "1") val solved: Boolean,
 ) {
     constructor(attempt: Attempt) : this(
         leftOperand = attempt.problem.left,
@@ -94,6 +97,7 @@ data class AttemptRecord(
         corrections = attempt.corrections,
         excluded = attempt.excluded,
         representative = attempt.representative,
+        solved = attempt.solved,
     )
 
     fun toAttempt() = Attempt(
@@ -103,6 +107,7 @@ data class AttemptRecord(
         corrections = corrections,
         excluded = excluded,
         representative = representative,
+        solved = solved,
     )
 }
 
@@ -152,7 +157,11 @@ interface GameDao {
     }
 }
 
-@Database(entities = [GameRecord::class, AttemptRecord::class], version = 1)
+@Database(
+    entities = [GameRecord::class, AttemptRecord::class],
+    version = 2,
+    autoMigrations = [AutoMigration(from = 1, to = 2)],
+)
 abstract class CarryDatabase : RoomDatabase() {
     abstract fun games(): GameDao
 }

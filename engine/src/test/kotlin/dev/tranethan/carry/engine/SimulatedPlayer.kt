@@ -58,6 +58,21 @@ class SimulatedPlayer(
         return List(questions) { answer(Question(generator.next())) }
     }
 
+    /** Whole games against the clock, each ending with a question the player had no time to solve. */
+    fun quickPlayGames(seed: Long, games: Int): List<Attempt> {
+        val generator = QuestionGenerator(kotlin.random.Random(seed))
+        return (1..games).flatMap {
+            var left = 120_000L
+            generateSequence {
+                if (left <= 0) return@generateSequence null
+                val attempt = answer(Question(generator.next()))
+                val before = left
+                left -= attempt.totalMillis
+                if (left >= 0) attempt else attempt.copy(firstDigitMillis = before, totalMillis = before, solved = false)
+            }.toList()
+        }
+    }
+
     companion object {
         const val QUESTIONS_PER_ROUND = 38
     }

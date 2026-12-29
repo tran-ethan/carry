@@ -53,7 +53,7 @@ class GameStore(private val dao: GameDao) {
 
         /** A game with no answers is not worth keeping, so nothing is written before the first one. */
         fun save(game: Game, leaving: Boolean = false) {
-            if (game.attempts.isEmpty()) return
+            if (game.score == 0) return
             val state = when {
                 game.phase == Game.Phase.FINISHED -> GameState.COMPLETE
                 leaving -> GameState.ENDED_EARLY

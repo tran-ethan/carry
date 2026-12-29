@@ -21,6 +21,7 @@
     <string name="not_saved">This game could not be saved. Your phone may be out of space.</string>
     <string name="on_average">on average</string>
     <string name="slowest_this_round">Slowest this round</string>
+    <string name="not_solved">%1$s, not solved</string>
     <string name="seconds">%1$s\u00A0s</string>
     <string name="tab_play">Play</string>
     <string name="tab_history">History</string>

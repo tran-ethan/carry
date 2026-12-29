@@ -27,6 +27,8 @@ class Game(
     enum class Phase { PLAYING, PAUSED, FINISHED }
 
     private val answered = earlierAttempts.toMutableList()
+
+    /** Ends with an unsolved one if time ran out. */
     val attempts: List<Attempt> get() = answered
 
     var phase by mutableStateOf(if (startsPaused) Phase.PAUSED else Phase.PLAYING)
@@ -70,14 +72,7 @@ class Game(
         typed += digit
         if (typed != problem.answer.toString()) return
 
-        answered += Attempt(
-            problem = problem,
-            firstDigitMillis = firstDigit - askedAt,
-            totalMillis = now - askedAt,
-            corrections = corrections,
-            excluded = excluded,
-            representative = question.representative,
-        )
+        record(firstDigit, now, solved = true)
         score++
         ask(now)
         onProgress(this)
@@ -112,6 +107,18 @@ class Game(
         onProgress(this)
     }
 
+    private fun record(firstDigit: Long, now: Long, solved: Boolean) {
+        answered += Attempt(
+            problem = problem,
+            firstDigitMillis = firstDigit - askedAt,
+            totalMillis = now - askedAt,
+            corrections = corrections,
+            excluded = excluded,
+            representative = question.representative,
+            solved = solved,
+        )
+    }
+
     private fun ask(now: Long) {
         typed = ""
         askedAt = now
@@ -138,6 +145,7 @@ class Game(
         playedMillis = played().coerceAtMost(durationMillis ?: Long.MAX_VALUE)
         if (playedMillis == durationMillis) {
             phase = Phase.FINISHED
+            if (!excluded) record(firstDigitAt ?: playedMillis, playedMillis, solved = false)
             onProgress(this)
         }
         return phase == Phase.PLAYING
