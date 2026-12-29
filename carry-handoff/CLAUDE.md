@@ -134,7 +134,7 @@ All scores, times and patterns in the pictures are sample data. Never hard-code 
 - **Slowest patterns:** ranked list with tick boxes and "Train these N"
 - **Pattern detail:** your time against usual pace, what makes it slow, the problems behind it, "Train only this"
 - **Game**
-- **Results:** before and after for each trained pattern, score, average, slowest problems
+- **Results:** before and after for each trained pattern, score, average, every question slowest first with the top 5 larger
 - **Calibrate:** how many patterns are ranked, which are left, and "Start a round"
 - **Custom game:** operations, exact numbers or ranges, length, share from slowest patterns, save as preset
 - **History:** Quick play score chart and past games

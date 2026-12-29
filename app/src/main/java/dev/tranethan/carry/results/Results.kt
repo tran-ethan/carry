@@ -30,17 +30,13 @@ class Results(
     val averageMillis: Long? = if (timed.isEmpty()) null else timed.sumOf { it.totalMillis } / timed.size
 
     /** Can include the question that was open when time ran out, if the player was stuck on it. */
-    val slowest: List<Attempt> = attempts
+    val slowestFirst: List<Attempt> = attempts
         .filter { if (it.solved) !it.excluded else it.totalMillis > (averageMillis ?: 0) }
-        .sortedByDescending { it.totalMillis }.take(SLOWEST_SHOWN)
+        .sortedByDescending { it.totalMillis }
     val isBest = previousBest != null && score > previousBest
 
     /** Null when no pattern got faster. */
     val biggestGain: PatternChange? = changes.maxByOrNull { it.gainMillis }?.takeIf { it.gainMillis > 0 }
-
-    private companion object {
-        const val SLOWEST_SHOWN = 3
-    }
 }
 
 /** How many patterns were ranked before and after the round. */

@@ -65,6 +65,20 @@ class ResultsScreenTest {
     }
 
     @Test
+    fun everyQuestionIsListedSlowestFirstWithTheTopFiveLarger() {
+        val attempts = (1..40).map { Attempt(Problem(it, Operation.ADDITION, 50), 500, 1_000L + 100 * it) }
+        rule.setContent { CarryTheme { ResultsScreen(Results(attempts, null), onPlayAgain = {}, onDone = {}) } }
+        val rows = (40 downTo 1).map {
+            rule.onNodeWithText("$it + 50 = ${it + 50}", useUnmergedTree = true).getUnclippedBoundsInRoot()
+        }
+        assertTrue(rows.zipWithNext().all { (slower, faster) -> slower.top < faster.top })
+        val heights = rows.map { (it.bottom - it.top).value }
+        assertTrue("$heights", heights.take(5).min() > heights.drop(5).max())
+        rule.onNodeWithText("1 + 50 = 51").performScrollTo().assertIsDisplayed()
+        rule.onNodeWithText("Play again").assertIsDisplayed()
+    }
+
+    @Test
     fun aGameWithoutAnswersHasNothingToAverage() {
         rule.setContent { CarryTheme { ResultsScreen(Results(emptyList(), null), onPlayAgain = {}, onDone = {}) } }
         rule.assertScore(0)

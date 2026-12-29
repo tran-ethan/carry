@@ -21,7 +21,7 @@ class ResultsTest {
         val results = Results(listOf(attempt(2_000), attempt(90_000, excluded = true), attempt(4_000)), null)
         assertEquals(3, results.score)
         assertEquals(3_000L, results.averageMillis)
-        assertEquals(listOf(4_000L, 2_000L), results.slowest.map { it.totalMillis })
+        assertEquals(listOf(4_000L, 2_000L), results.slowestFirst.map { it.totalMillis })
     }
 
     @Test
@@ -32,14 +32,14 @@ class ResultsTest {
         assertEquals(2, stuck.score)
         assertFalse(stuck.isBest)
         assertEquals(3_000L, stuck.averageMillis)
-        assertEquals(listOf(9_000L, 4_000L, 2_000L), stuck.slowest.map { it.totalMillis })
-        assertEquals(listOf(4_000L, 2_000L), results(2_500).slowest.map { it.totalMillis })
+        assertEquals(listOf(9_000L, 4_000L, 2_000L), stuck.slowestFirst.map { it.totalMillis })
+        assertEquals(listOf(4_000L, 2_000L), results(2_500).slowestFirst.map { it.totalMillis })
     }
 
     @Test
-    fun `the three slowest are listed, slowest first`() {
+    fun `every question is listed, slowest first`() {
         val results = Results(listOf(2L, 5, 3, 9, 1).map { attempt(it) }, null)
-        assertEquals(listOf(9L, 5, 3), results.slowest.map { it.totalMillis })
+        assertEquals(listOf(9L, 5, 3, 2, 1), results.slowestFirst.map { it.totalMillis })
     }
 
     @Test

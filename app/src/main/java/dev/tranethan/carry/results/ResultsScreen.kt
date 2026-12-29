@@ -39,6 +39,8 @@ import dev.tranethan.carry.ui.theme.CarryTheme
 import dev.tranethan.carry.ui.theme.CarryType
 import dev.tranethan.carry.ui.toTenths
 
+private const val EMPHASIZED = 5
+
 @Composable
 fun ResultsScreen(results: Results, onPlayAgain: () -> Unit, onDone: () -> Unit) {
     BackHandler(onBack = onDone)
@@ -76,8 +78,8 @@ fun ResultsScreen(results: Results, onPlayAgain: () -> Unit, onDone: () -> Unit)
                 Figure(results.score.toString(), stringResource(R.string.solved))
                 results.averageMillis?.let { Figure(secondsText(it), stringResource(R.string.on_average)) }
             }
-            if (results.slowest.isNotEmpty()) {
-                Slowest(results.slowest)
+            if (results.slowestFirst.isNotEmpty()) {
+                Slowest(results.slowestFirst)
             } else if (results.score == 0) {
                 Text(
                     stringResource(R.string.no_answers),
@@ -183,19 +185,35 @@ private fun Slowest(attempts: List<Attempt>) {
         Modifier.semantics { heading() },
         style = CarryType.heading,
     )
-    attempts.forEach { attempt ->
-        Row(
-            Modifier.fillMaxWidth().heightIn(min = 42.dp).semantics(mergeDescendants = true) {},
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(
-                "${attempt.problem} = ${attempt.problem.answer}",
-                Modifier.weight(1f),
-                style = CarryType.heading,
-            )
-            val time = secondsText(attempt.totalMillis)
-            Text(if (attempt.solved) time else stringResource(R.string.not_solved, time))
-        }
+    attempts.take(EMPHASIZED).forEach { SlowestRow(it, isEmphasized = true) }
+    if (attempts.size > EMPHASIZED) {
+        HorizontalDivider(Modifier.padding(vertical = 8.dp))
+        attempts.drop(EMPHASIZED).forEach { SlowestRow(it, isEmphasized = false) }
+    }
+}
+
+@Composable
+private fun SlowestRow(attempt: Attempt, isEmphasized: Boolean) {
+    val color = with(MaterialTheme.colorScheme) { if (isEmphasized) onSurface else onSurfaceVariant }
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .heightIn(min = if (isEmphasized) 42.dp else 32.dp)
+            .semantics(mergeDescendants = true) {},
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            "${attempt.problem} = ${attempt.problem.answer}",
+            Modifier.weight(1f),
+            color = color,
+            style = if (isEmphasized) CarryType.heading else CarryType.body,
+        )
+        val time = secondsText(attempt.totalMillis)
+        Text(
+            if (attempt.solved) time else stringResource(R.string.not_solved, time),
+            color = color,
+            style = if (isEmphasized) CarryType.bodyStrong else CarryType.body,
+        )
     }
 }
 
@@ -204,6 +222,9 @@ private val sampleAttempts = listOf(
     Attempt(Problem(143, Operation.SUBTRACTION, 76), 4_000, 6_000),
     Attempt(Problem(152, Operation.DIVISION, 8), 4_000, 5_600),
     Attempt(Problem(12, Operation.ADDITION, 30), 1_000, 1_500),
+    Attempt(Problem(96, Operation.DIVISION, 12), 3_000, 4_100),
+    Attempt(Problem(58, Operation.ADDITION, 67), 2_000, 3_200),
+    Attempt(Problem(4, Operation.MULTIPLICATION, 25), 1_500, 2_300),
 )
 
 internal val sampleTraining = Results(
