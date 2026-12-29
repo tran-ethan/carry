@@ -1,6 +1,10 @@
 package dev.tranethan.carry.settings
 
+import android.net.Uri
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts.CreateDocument
+import androidx.activity.result.contract.ActivityResultContracts.OpenDocument
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -22,13 +26,16 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import dev.tranethan.carry.R
+import dev.tranethan.carry.data.HistoryFile
 import dev.tranethan.carry.data.KeypadOrder
 import dev.tranethan.carry.data.Settings
 import dev.tranethan.carry.game.digits
@@ -42,6 +49,7 @@ import dev.tranethan.carry.ui.Tick
 import dev.tranethan.carry.ui.Warning
 import dev.tranethan.carry.ui.theme.CarryTheme
 import dev.tranethan.carry.ui.theme.CarryType
+import java.time.LocalDate
 
 @Composable
 fun SettingsScreen(
@@ -49,6 +57,11 @@ fun SettingsScreen(
     onKeypadOrder: (KeypadOrder) -> Unit,
     onVibrates: (Boolean) -> Unit,
     gameCount: Int,
+    transfer: Transfer?,
+    onExport: (Uri) -> Unit,
+    onOpenFile: (Uri) -> Unit,
+    onImport: (HistoryFile) -> Unit,
+    onForgetTransfer: () -> Unit,
     onDeleteHistory: () -> Unit,
     onBack: () -> Unit,
 ) {
@@ -84,23 +97,97 @@ fun SettingsScreen(
             Text(stringResource(R.string.vibrate), Modifier.weight(1f))
             Switch(settings.vibrates, onCheckedChange = null)
         }
-        if (gameCount > 0) History(gameCount, onDeleteHistory)
+        Column(Modifier.padding(start = 20.dp, top = 28.dp, end = 20.dp)) {
+            Text(stringResource(R.string.tab_history), Modifier.semantics { heading() }, style = CarryType.heading)
+            MoveHistory(gameCount > 0, transfer, onExport, onOpenFile)
+            if (gameCount > 0) DeleteHistory(gameCount, onDeleteHistory)
+        }
+        if (transfer is Transfer.Ready) {
+            ImportWarning(transfer, onImport = { onImport(transfer.file) }, onKeep = onForgetTransfer)
+        }
     }
 }
 
 @Composable
-private fun History(gameCount: Int, onDelete: () -> Unit) {
+private fun MoveHistory(
+    hasGames: Boolean,
+    transfer: Transfer?,
+    onExport: (Uri) -> Unit,
+    onOpenFile: (Uri) -> Unit,
+) {
+    val export = rememberLauncherForActivityResult(CreateDocument("application/json")) { it?.let(onExport) }
+    // Some apps do not know the type of a .json file, and would show it greyed out.
+    val open = rememberLauncherForActivityResult(OpenDocument()) { it?.let(onOpenFile) }
+    Text(
+        stringResource(R.string.move_history_about),
+        Modifier.padding(top = 4.dp, bottom = 12.dp),
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+    if (hasGames) {
+        SecondaryButton(
+            stringResource(R.string.export_history),
+            { export.launch("carry-history-${LocalDate.now()}.json") },
+            Modifier.padding(bottom = 8.dp).fillMaxWidth(),
+        )
+    }
+    SecondaryButton(
+        stringResource(R.string.import_history),
+        { open.launch(arrayOf("*/*")) },
+        Modifier.fillMaxWidth(),
+    )
+    transfer?.text()?.let {
+        Text(
+            it,
+            Modifier.padding(top = 12.dp).semantics { liveRegion = LiveRegionMode.Polite },
+            style = CarryType.bodyStrong,
+        )
+    }
+}
+
+@Composable
+private fun Transfer.text(): String? = when (this) {
+    Transfer.Working -> stringResource(R.string.transfer_working)
+    is Transfer.Exported -> pluralStringResource(R.plurals.exported, games, games)
+    is Transfer.Ready -> null
+    is Transfer.Imported ->
+        if (games == 0) stringResource(R.string.imported_settings) else pluralStringResource(R.plurals.imported, games, games)
+    Transfer.Failed.NOT_EXPORTED -> stringResource(R.string.not_exported)
+    Transfer.Failed.UNREADABLE -> stringResource(R.string.unreadable_file)
+    Transfer.Failed.NEWER_VERSION -> stringResource(R.string.newer_file)
+    Transfer.Failed.NOT_IMPORTED -> stringResource(R.string.not_imported)
+}
+
+@Composable
+private fun ImportWarning(ready: Transfer.Ready, onImport: () -> Unit, onKeep: () -> Unit) {
+    val known = if (ready.known == 0) {
+        ""
+    } else {
+        pluralStringResource(R.plurals.import_known, ready.known, ready.known) + " "
+    }
+    Warning(
+        title = if (ready.missing == 0) {
+            stringResource(R.string.import_settings_title)
+        } else {
+            pluralStringResource(R.plurals.import_title, ready.missing, ready.missing)
+        },
+        text = known + stringResource(R.string.import_warning),
+        keep = stringResource(R.string.not_now),
+        onKeep = onKeep,
+    ) {
+        PrimaryButton(stringResource(R.string.import_confirm), onImport, Modifier.fillMaxWidth())
+    }
+}
+
+@Composable
+private fun DeleteHistory(gameCount: Int, onDelete: () -> Unit) {
     var isAsking by rememberSaveable { mutableStateOf(false) }
     if (isAsking) DeleteHistoryWarning(gameCount, onDelete, onKeep = { isAsking = false })
-    Column(Modifier.padding(start = 20.dp, top = 28.dp, end = 20.dp)) {
-        Text(stringResource(R.string.tab_history), Modifier.semantics { heading() }, style = CarryType.heading)
-        Text(
-            stringResource(R.string.delete_history_about),
-            Modifier.padding(top = 4.dp, bottom = 12.dp),
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        SecondaryButton(stringResource(R.string.delete_history), { isAsking = true }, Modifier.fillMaxWidth())
-    }
+    Text(
+        stringResource(R.string.delete_history_about),
+        Modifier.padding(top = 28.dp, bottom = 12.dp),
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+    SecondaryButton(stringResource(R.string.delete_history), { isAsking = true }, Modifier.fillMaxWidth())
 }
 
 @Composable
@@ -161,5 +248,5 @@ private fun KeypadPicture(order: KeypadOrder) {
 @Preview(widthDp = 412, heightDp = 915)
 @Composable
 private fun SettingsScreenPreview() {
-    CarryTheme { SettingsScreen(Settings(), {}, {}, gameCount = 42, {}, {}) }
+    CarryTheme { SettingsScreen(Settings(), {}, {}, gameCount = 42, Transfer.Exported(42), {}, {}, {}, {}, {}, {}) }
 }

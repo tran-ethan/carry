@@ -39,6 +39,31 @@ class GameStore(private val dao: GameDao) {
     suspend fun attempts(game: GameRecord): List<Attempt> =
         withContext(oneAtATime) { dao.attempts(game.id).map { it.toAttempt() } }
 
+    /** Every game, oldest first. */
+    suspend fun export(): List<SavedGame> = withContext(oneAtATime) {
+        val attempts = dao.allAttempts().groupBy { it.gameId }
+        dao.allGames().map { SavedGame(it, attempts[it.id].orEmpty()) }
+    }
+
+    /** The [games] that are not on this phone yet. */
+    suspend fun missing(games: List<SavedGame>): List<SavedGame> = withContext(oneAtATime) {
+        val known = dao.allGames().mapTo(mutableSetOf()) { it.identity() }
+        games.filter { known.add(it.game.identity()) }
+    }
+
+    /** Saves all of the [games] or, if that fails, none. */
+    suspend fun import(games: List<SavedGame>): Boolean = withContext(oneAtATime) {
+        try {
+            dao.saveAll(games)
+            true
+        } catch (_: SQLiteException) {
+            false
+        }
+    }
+
+    // The id is only unique on one phone.
+    private fun GameRecord.identity() = listOf(startedAt, mode, durationMillis, settings)
+
     fun delete(game: GameRecord) = delete { dao.delete(game.id) }
 
     fun deleteAll() = delete { dao.deleteAll() }

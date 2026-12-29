@@ -199,6 +199,35 @@
     <string name="one_on_top">1 2 3 on top</string>
     <string name="seven_on_top">7 8 9 on top</string>
     <string name="vibrate">Vibrate on each key</string>
+    <string name="move_history_about">Moving to another phone? Export to a file, then import it there. It holds your games, settings and presets.</string>
+    <string name="export_history">Export history</string>
+    <string name="import_history">Import history</string>
+    <string name="transfer_working">One moment…</string>
+    <plurals name="exported">
+        <item quantity="one">%1$d game exported.</item>
+        <item quantity="other">%1$d games exported.</item>
+    </plurals>
+    <plurals name="imported">
+        <item quantity="one">%1$d game imported.</item>
+        <item quantity="other">%1$d games imported.</item>
+    </plurals>
+    <string name="imported_settings">Settings and presets imported.</string>
+    <string name="not_exported">The file could not be saved. Try another place, or free up some space.</string>
+    <string name="unreadable_file">This file could not be read. It may be damaged, or not from Carry. Nothing was changed.</string>
+    <string name="newer_file">This file is from a newer version of Carry. Update the app, then try again.</string>
+    <string name="not_imported">The games could not be saved. Your phone may be out of space. Nothing was changed.</string>
+    <plurals name="import_title">
+        <item quantity="one">Import %1$d game?</item>
+        <item quantity="other">Import %1$d games?</item>
+    </plurals>
+    <string name="import_settings_title">Import settings only?</string>
+    <plurals name="import_known">
+        <item quantity="one">%1$d game in the file is already on this phone and won’t be added twice.</item>
+        <item quantity="other">%1$d games in the file are already on this phone and won’t be added twice.</item>
+    </plurals>
+    <string name="import_warning">Your settings will change to the ones in the file, and its presets join yours. No games are deleted.</string>
+    <string name="import_confirm">Import</string>
+    <string name="not_now">Not now</string>
     <string name="delete_history">Delete all history</string>
     <string name="delete_history_about">Start again from nothing, with calibration.</string>
     <string name="delete_history_title">Delete all history?</string>

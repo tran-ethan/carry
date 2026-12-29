@@ -4,6 +4,9 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.assertHeightIsAtLeast
@@ -31,12 +34,17 @@ import dev.tranethan.carry.custom.CustomGame
 import dev.tranethan.carry.custom.CustomGameScreen
 import dev.tranethan.carry.custom.NumberRange
 import dev.tranethan.carry.custom.sampleCustomGame
+import dev.tranethan.carry.data.GameMode
+import dev.tranethan.carry.data.GameRecord
+import dev.tranethan.carry.data.HistoryFile
+import dev.tranethan.carry.data.SavedGame
 import dev.tranethan.carry.data.Settings
 import dev.tranethan.carry.engine.Operation
 import dev.tranethan.carry.engine.PatternReport
 import dev.tranethan.carry.patterns.Insights
 import dev.tranethan.carry.patterns.sampleReport
 import dev.tranethan.carry.settings.SettingsScreen
+import dev.tranethan.carry.settings.Transfer
 import dev.tranethan.carry.ui.theme.CarryTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -181,10 +189,24 @@ class CustomGameScreenTest {
 
     @Test
     fun settingsFitASmallScreenWithLargeText() {
-        showSmallWithLargeText { CarryTheme { SettingsScreen(Settings(), {}, {}, gameCount = 1, {}, {}) } }
+        var transfer by mutableStateOf<Transfer?>(Transfer.Failed.NOT_IMPORTED)
+        showSmallWithLargeText {
+            CarryTheme {
+                SettingsScreen(Settings(), {}, {}, gameCount = 1, transfer, {}, {}, {}, { transfer = null }, {}, {})
+            }
+        }
         rule.onNodeWithText("1 2 3 on top").assertIsSelected()
         rule.onNodeWithText("7 8 9 on top").performScrollTo().assertIsDisplayed()
         rule.onNodeWithText("Vibrate on each key").performScrollTo().assertIsDisplayed().assertIsOn()
+        rule.onNodeWithText("Export history").performScrollTo().assertIsDisplayed().assertHeightIsAtLeast(56.dp)
+        rule.onNodeWithText("Import history").performScrollTo().assertIsDisplayed().assertHeightIsAtLeast(56.dp)
+        rule.onNodeWithText("The games could not be saved.", substring = true).performScrollTo().assertIsDisplayed()
         rule.onNodeWithText("Delete all history").performScrollTo().assertIsDisplayed().assertHeightIsAtLeast(56.dp)
+
+        transfer = Transfer.Ready(HistoryFile(List(5) { SavedGame(GameRecord(mode = GameMode.QUICK_PLAY, startedAt = 0, durationMillis = 0), emptyList()) }, Settings()), missing = 3)
+        rule.onNodeWithText("Import 3 games?").performScrollTo().assertIsDisplayed()
+        rule.onNodeWithText("Import").performScrollTo().assertIsDisplayed().assertHeightIsAtLeast(56.dp)
+        rule.onNodeWithText("Not now").performScrollTo().assertIsDisplayed().performClick()
+        rule.onNodeWithText("Import 3 games?").assertDoesNotExist()
     }
 }

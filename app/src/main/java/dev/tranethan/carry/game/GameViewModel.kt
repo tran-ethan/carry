@@ -10,6 +10,7 @@ import dev.tranethan.carry.custom.CustomGame
 import dev.tranethan.carry.data.GameMode
 import dev.tranethan.carry.data.GameRecord
 import dev.tranethan.carry.data.GameStore
+import dev.tranethan.carry.data.HistoryFile
 import dev.tranethan.carry.data.Settings
 import dev.tranethan.carry.data.SettingsStore
 import dev.tranethan.carry.data.patternsToCheck
@@ -25,6 +26,7 @@ import dev.tranethan.carry.engine.Training
 import dev.tranethan.carry.patterns.Insights
 import dev.tranethan.carry.results.RankingProgress
 import dev.tranethan.carry.results.Results
+import dev.tranethan.carry.settings.Transfer
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -37,6 +39,9 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.io.IOException
+import java.io.InputStream
+import java.io.OutputStream
 
 class GameViewModel(private val store: GameStore, val settingsStore: SettingsStore) : ViewModel() {
     var isLoading by mutableStateOf(true)
@@ -59,6 +64,10 @@ class GameViewModel(private val store: GameStore, val settingsStore: SettingsSto
     /** Null until loaded. */
     val settings: StateFlow<Settings?> =
         settingsStore.settings.stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
+    /** Null when there is nothing to tell. */
+    var transfer by mutableStateOf<Transfer?>(null)
+        private set
 
     private var recording: GameStore.Recording? = null
     private var ticker: Job? = null
@@ -83,6 +92,51 @@ class GameViewModel(private val store: GameStore, val settingsStore: SettingsSto
     fun delete(game: GameRecord) = store.delete(game)
 
     fun deleteHistory() = store.deleteAll()
+
+    fun exportHistory(open: () -> OutputStream) = transfer(Transfer.Failed.NOT_EXPORTED) {
+        val file = HistoryFile(store.export(), settingsStore.settings.first())
+        open().use(file::write)
+        Transfer.Exported(file.games.size)
+    }
+
+    /** Only reads the file. [importHistory] saves it. */
+    fun openHistory(open: () -> InputStream) = transfer(Transfer.Failed.UNREADABLE) {
+        val file = HistoryFile.read(open)
+        Transfer.Ready(file, store.missing(file.games).size)
+    }
+
+    fun importHistory(file: HistoryFile) = transfer(Transfer.Failed.NOT_IMPORTED) {
+        val missing = store.missing(file.games)
+        if (store.import(missing)) {
+            settingsStore.import(file.settings)
+            Transfer.Imported(missing.size)
+        } else {
+            Transfer.Failed.NOT_IMPORTED
+        }
+    }
+
+    fun forgetTransfer() {
+        if (transfer != Transfer.Working) transfer = null
+    }
+
+    private fun transfer(failure: Transfer, block: suspend () -> Transfer) {
+        if (transfer == Transfer.Working) return
+        transfer = Transfer.Working
+        viewModelScope.launch {
+            transfer = withContext(Dispatchers.IO) {
+                try {
+                    block()
+                } catch (_: HistoryFile.FromNewerVersion) {
+                    Transfer.Failed.NEWER_VERSION
+                } catch (_: IOException) {
+                    failure
+                } catch (_: SecurityException) {
+                    // The app the file belongs to can take back the permission to open it.
+                    failure
+                }
+            }
+        }
+    }
 
     fun startQuickPlay() {
         val patterns = endedGames.value.orEmpty().patternsToCheck()

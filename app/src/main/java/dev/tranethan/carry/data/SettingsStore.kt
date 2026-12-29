@@ -48,8 +48,19 @@ class SettingsStore(private val preferences: DataStore<Preferences>) {
 
     fun removePreset(preset: CustomGame) = changePresets { it - preset }
 
+    /** Takes over [imported], but keeps the presets that are already here. */
+    fun import(imported: Settings) = change {
+        val presets = (it.toSettings().presets + imported.presets.map { preset -> preset.simplified() }).distinct()
+        it[SEVEN_ON_TOP] = imported.keypadOrder == KeypadOrder.SEVEN_ON_TOP
+        it[VIBRATES] = imported.vibrates
+        it[CUSTOM] = imported.custom.encode()
+        it[PRESETS] = presets.encode()
+    }
+
     private fun changePresets(edit: (List<CustomGame>) -> List<CustomGame>) =
-        change { it[PRESETS] = edit(it.toSettings().presets).joinToString("\n") { preset -> preset.encode() } }
+        change { it[PRESETS] = edit(it.toSettings().presets).encode() }
+
+    private fun List<CustomGame>.encode() = joinToString("\n") { it.encode() }
 
     private fun change(edit: (MutablePreferences) -> Unit) {
         scope.launch {

@@ -2,6 +2,7 @@ package dev.tranethan.carry
 
 import android.content.Context
 import android.content.res.Configuration
+import android.net.Uri
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
@@ -25,6 +26,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.APPLICATION_KEY
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
@@ -50,6 +52,7 @@ import dev.tranethan.carry.settings.SettingsScreen
 import dev.tranethan.carry.ui.Tab
 import dev.tranethan.carry.ui.Tabs
 import dev.tranethan.carry.ui.theme.CarryTheme
+import java.io.FileNotFoundException
 import java.time.LocalDate
 import java.util.Locale
 
@@ -121,6 +124,8 @@ private fun Screens(
     // Null until the player ticks or unticks something. Until then the slowest three are ticked.
     var pickedIds by rememberSaveable { mutableStateOf<List<String>?>(null) }
 
+    val files = LocalContext.current.contentResolver
+
     val train = { patterns: List<Pattern> ->
         openPattern = null
         pickedIds = null
@@ -182,12 +187,29 @@ private fun Screens(
             onKeypadOrder = viewModel.settingsStore::setKeypadOrder,
             onVibrates = viewModel.settingsStore::setVibrates,
             gameCount = games.size,
+            transfer = viewModel.transfer,
+            onExport = { uri: Uri ->
+                // Without the t, saving over a longer file would leave its end in place.
+                viewModel.exportHistory { files.openOutputStream(uri, "wt") ?: throw FileNotFoundException() }
+            },
+            onOpenFile = { uri: Uri ->
+                viewModel.openHistory { files.openInputStream(uri) ?: throw FileNotFoundException() }
+            },
+            onImport = {
+                pickedIds = null
+                viewModel.importHistory(it)
+            },
+            onForgetTransfer = viewModel::forgetTransfer,
             onDeleteHistory = {
                 page = null
                 pickedIds = null
+                viewModel.forgetTransfer()
                 viewModel.deleteHistory()
             },
-            onBack = { page = null },
+            onBack = {
+                page = null
+                viewModel.forgetTransfer()
+            },
         )
 
         detail != null -> PatternDetailScreen(

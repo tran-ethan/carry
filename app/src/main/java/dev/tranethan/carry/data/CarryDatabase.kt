@@ -131,7 +131,14 @@ interface GameDao {
     @Query("SELECT * FROM attempt WHERE gameId = :gameId ORDER BY id")
     fun attempts(gameId: Long): List<AttemptRecord>
 
-    @Query("SELECT * FROM attempt ORDER BY id")
+    @Query("SELECT * FROM game ORDER BY startedAt, id")
+    fun allGames(): List<GameRecord>
+
+    // Imported games are saved later than newer ones, so the ids are not in the order they were played.
+    @Query(
+        "SELECT attempt.* FROM attempt JOIN game ON game.id = attempt.gameId " +
+            "ORDER BY game.startedAt, game.id, attempt.id",
+    )
     fun allAttempts(): List<AttemptRecord>
 
     @Query(
@@ -162,6 +169,9 @@ interface GameDao {
         insert(newAttempts.map { it.copy(gameId = id) })
         return id
     }
+
+    @Transaction
+    fun saveAll(games: List<SavedGame>) = games.forEach { save(it.game, it.attempts) }
 }
 
 @Database(

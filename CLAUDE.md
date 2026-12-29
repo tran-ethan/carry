@@ -47,6 +47,8 @@ Kotlin and Jetpack Compose, min SDK 26, target SDK 37, package `dev.tranethan.ca
 
 Changing a Room table needs a new database version and a migration, or saved games are lost. The schemas in `app/schemas` belong in git.
 
+Exported history is a JSON file, written and read by `HistoryFile`. Anything new the app stores, in Room or in the settings, must go in it too, or it is lost when moving phones. That means raising `FORMAT` and still reading the older ones: keep every `history-format-N.json` in the tests as it is.
+
 The app is in English only and portrait only.
 
 ## Game rules
@@ -104,7 +106,7 @@ Bottom tabs: Play, Calibrate, Patterns, History. Calibrate is hidden once every 
 - **Game:** timer, score, question, answer and keypad only. A correct answer swaps the question at once, with no animation.
 - **Results:** before and after for each trained pattern, score, average, and every question slowest first with the top 5 larger
 - **Custom game:** operations, exact numbers or ranges, length, share from slowest patterns, presets
-- **Settings:** 1 2 3 or 7 8 9 on top, vibration, and deleting all history, which needs a tick in the warning. Settings and presets stay.
+- **Settings:** 1 2 3 or 7 8 9 on top, vibration, moving history to another phone, and deleting it all. Export writes games, settings and presets to one file. Import adds the games that are missing and never deletes any, takes the settings over, and asks first. Deleting needs a tick in the warning, and settings and presets stay.
 
 ## Design
 
