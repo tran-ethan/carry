@@ -112,11 +112,7 @@ private fun WhatSlowsYou(detail: PatternDetail) {
         val thinking = toTenths(detail.firstDigitMillis)
         val typing = toTenths(detail.score.playerMillis) - thinking
         Text(
-            stringResource(
-                if (thinking > typing) R.string.mostly_thinking else R.string.thinking_and_typing,
-                secondsText(thinking),
-                secondsText(typing),
-            ),
+            stringResource(R.string.thinking_and_typing, secondsText(thinking), secondsText(typing)),
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             style = CarryType.small,
         )

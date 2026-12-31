@@ -148,7 +148,7 @@ class CustomGameScreenTest {
     @Test
     fun withoutSlowPatternsTheShareIsExplained() {
         rule.setContent { Screen(insights = Insights(PatternReport(emptyList(), emptyList(), emptyList()))) }
-        rule.onNodeWithText("Once some patterns are ranked as slow, you can mix them in here.")
+        rule.onNodeWithText("No slow patterns yet")
             .performScrollTo().assertIsDisplayed()
         rule.onNodeWithText("40%").assertDoesNotExist()
     }

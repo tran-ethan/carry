@@ -63,9 +63,9 @@ fun ResultsScreen(results: Results, onPlayAgain: () -> Unit, onDone: () -> Unit)
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
-                results.ranking?.let {
+                results.ranking?.takeIf { !it.isComplete }?.let {
                     Text(
-                        if (it.isComplete) stringResource(R.string.calibration_done) else progressText(it.after),
+                        progressText(it.after),
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }

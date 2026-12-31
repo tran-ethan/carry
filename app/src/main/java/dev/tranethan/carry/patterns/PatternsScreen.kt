@@ -82,11 +82,7 @@ fun PatternsScreen(
                 if (slow.isEmpty()) {
                     Text(
                         stringResource(
-                            when {
-                                !insights.isAnythingRanked -> R.string.nothing_ranked_yet
-                                insights.isEverythingRanked -> R.string.all_on_pace
-                                else -> R.string.no_slow_patterns_yet
-                            },
+                            if (insights.isEverythingRanked) R.string.all_on_pace else R.string.no_slow_patterns_yet,
                         ),
                     )
                 } else {
@@ -185,7 +181,6 @@ private fun Others(report: PatternReport) {
             val text = if (onPace == 0) R.plurals.patterns_need_more else R.plurals.need_more
             pluralStringResource(text, needMore, needMore)
         },
-        if (needMore == 0) null else stringResource(R.string.calibrate_ranks),
     )
     if (sentences.isEmpty()) return
     Column(Modifier.padding(start = 20.dp, top = 14.dp, end = 20.dp)) {

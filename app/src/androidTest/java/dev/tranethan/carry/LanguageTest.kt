@@ -33,7 +33,7 @@ class LanguageTest {
     fun numbersInTextHaveTheSameDigitsAsTheKeypad() {
         rule.waitUntilAtLeastOneExists(hasText("Patterns"), 10_000)
         rule.onNodeWithText("Patterns").performClick()
-        rule.onNodeWithText("31 patterns need more questions", substring = true).assertIsDisplayed()
+        rule.onNodeWithText("31 patterns are not ranked yet", substring = true).assertIsDisplayed()
     }
 }
 

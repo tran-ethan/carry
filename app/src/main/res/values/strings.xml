@@ -1,8 +1,7 @@
 <resources>
     <string name="app_name">Carry</string>
-    <string name="home_title">How many can you solve in two minutes?</string>
-    <string name="how_ranking_works">Quick play also finds what slows you down, a little at a time. Calibrate gets you there sooner.</string>
-    <string name="ranked_so_far">%1$d of %2$d patterns ranked so far.</string>
+    <string name="how_ranking_works">Use Quick play or Calibrate to find the problems you are slowest at. Calibrate is faster.</string>
+    <string name="ranked_so_far">%1$d of %2$d patterns ranked.</string>
     <string name="quick_play">Quick play</string>
     <string name="quick_play_summary">2 min, all four operations</string>
     <string name="solved">solved</string>
@@ -15,8 +14,8 @@
     <string name="done">Done</string>
     <string name="clear">Clear</string>
     <string name="delete_last_digit">Delete last digit</string>
-    <string name="best_yet">Your best yet</string>
-    <string name="up_from">Up from %1$d</string>
+    <string name="best_yet">New best score</string>
+    <string name="up_from">Previous best: %1$d</string>
     <string name="your_best">Your best is %1$d</string>
     <string name="not_saved">This game could not be saved. Your phone may be out of space.</string>
     <string name="on_average">on average</string>
@@ -27,7 +26,7 @@
     <string name="tab_history">History</string>
     <string name="best">Best</string>
     <string name="best_score">Best %1$d</string>
-    <string name="no_games_yet">Games you play will show up here.</string>
+    <string name="no_games_yet">No games yet</string>
     <string name="quick_play_scores">Quick play scores</string>
     <plurals name="last_games">
         <item quantity="one">%1$d game</item>
@@ -47,34 +46,32 @@
     <string name="keep_game">Keep it</string>
     <string name="today">Today</string>
     <string name="yesterday">Yesterday</string>
-    <string name="all_done">All done</string>
+    <string name="all_done">Game finished</string>
     <string name="tab_calibrate">Calibrate</string>
     <string name="tab_patterns">Patterns</string>
     <string name="training">Training</string>
     <string name="calibration">Calibration</string>
     <string name="calibration_summary">2 min, patterns not ranked yet</string>
-    <string name="every_kind_of_sum">Every kind of sum</string>
     <string name="pattern_and_more">%1$s and %2$d more</string>
 
     <string name="rod_spoken">%1$s, usual pace %2$s</string>
     <string name="rod_spoken_before">%1$s, usual pace %2$s, before %3$s</string>
     <string name="percent_slower">%1$d%% slower</string>
 
-    <string name="one_slows_most">This one slows you down the most</string>
-    <string name="two_slow_most">These two slow you down the most</string>
-    <string name="three_slow_most">These three slow you down the most</string>
-    <string name="rod_legend">Grey is your usual pace. Blue is the extra time.</string>
+    <plurals name="your_slowest">
+        <item quantity="one">Slowest pattern</item>
+        <item quantity="other">%1$d slowest patterns</item>
+    </plurals>
+    <string name="rod_legend">Grey: your usual pace. Blue: extra time.</string>
     <string name="choose_different">Choose different patterns</string>
-    <string name="nothing_slows_you">Nothing is slowing you down</string>
+    <string name="nothing_slows_you">No slow patterns</string>
     <string name="all_on_pace">You are at your usual pace on every pattern.</string>
     <string name="train_one">Train this one</string>
     <string name="train_these">Train these %1$d</string>
 
     <string name="slowest_patterns">Slowest patterns</string>
-    <string name="rod_legend_size">Grey is your usual pace for problems this size. Blue is the extra time.</string>
-    <string name="no_slow_patterns_yet">Nothing has slowed you down so far.</string>
-    <string name="nothing_ranked_yet">Your slowest patterns will show up here once you have answered some questions.</string>
-    <string name="calibrate_ranks">Calibrate asks only about these.</string>
+    <string name="rod_legend_size">Grey: your usual pace for problems this size. Blue: extra time.</string>
+    <string name="no_slow_patterns_yet">No slow patterns yet</string>
     <string name="tick_a_pattern">Tick a pattern to train it</string>
     <string name="train_pattern">Train %1$s</string>
     <plurals name="others_on_pace">
@@ -86,12 +83,12 @@
         <item quantity="other">%1$d patterns are on pace.</item>
     </plurals>
     <plurals name="patterns_need_more">
-        <item quantity="one">%1$d pattern needs more questions before it can be ranked.</item>
-        <item quantity="other">%1$d patterns need more questions before they can be ranked.</item>
+        <item quantity="one">%1$d pattern is not ranked yet.</item>
+        <item quantity="other">%1$d patterns are not ranked yet.</item>
     </plurals>
     <plurals name="need_more">
-        <item quantity="one">%1$d needs more questions before it can be ranked.</item>
-        <item quantity="other">%1$d need more questions before they can be ranked.</item>
+        <item quantity="one">%1$d is not ranked yet.</item>
+        <item quantity="other">%1$d are not ranked yet.</item>
     </plurals>
 
     <string name="back_to_patterns">Back to patterns</string>
@@ -100,30 +97,27 @@
     <string name="your_problems">Your problems</string>
     <string name="shown_of_total">%1$d of %2$d</string>
     <string name="your_time">Your time</string>
-    <string name="mostly_thinking">Most of it is thinking: %1$s before your first digit, then %2$s typing.</string>
     <string name="thinking_and_typing">%1$s before your first digit, then %2$s typing.</string>
-    <string name="carry_cause">Carrying is what slows you down</string>
+    <string name="carry_cause">Carrying slows you down</string>
     <string name="carry_with">When you have to carry</string>
-    <string name="borrow_cause">Borrowing is what slows you down</string>
+    <string name="borrow_cause">Borrowing slows you down</string>
     <string name="borrow_with">When you have to borrow</string>
-    <string name="across_100_cause">Crossing 100 is what slows you down</string>
+    <string name="across_100_cause">Crossing 100 slows you down</string>
     <string name="across_100_with">When you cross 100</string>
-    <string name="ending_cause">Numbers ending in %1$s are what slow you down</string>
+    <string name="ending_cause">Numbers ending in %1$s slow you down</string>
     <string name="ending_with">When a number ends in %1$s</string>
-    <string name="times_cause">Multiplying by %1$s is what slows you down</string>
+    <string name="times_cause">Multiplying by %1$s slows you down</string>
     <string name="times_with">When you multiply by %1$s</string>
-    <string name="divide_cause">Dividing by %1$s is what slows you down</string>
+    <string name="divide_cause">Dividing by %1$s slows you down</string>
     <string name="divide_with">When you divide by %1$s</string>
-    <string name="large_answer_cause">Answers over 50 are what slow you down</string>
+    <string name="large_answer_cause">Answers over 50 slow you down</string>
     <string name="large_answer_with">When the answer is over 50</string>
     <string name="when_you_do_not">When you don’t</string>
     <string name="when_it_does_not">When it doesn’t</string>
     <string name="when_it_is_not">When it isn’t</string>
 
-    <string name="calibration_title">Find what slows you down</string>
-    <string name="calibration_about">2 minute rounds that ask about what is not ranked yet. Every game you have played counts.</string>
-    <string name="calibration_rounds">It takes about 7 rounds to rank everything, and your list grows along the way.</string>
-    <string name="calibration_done">Every pattern is ranked.</string>
+    <string name="calibration_about">Each round is 2 minutes and asks about patterns that are not ranked yet.</string>
+    <string name="calibration_rounds">It takes about 7 rounds to rank every pattern.</string>
     <string name="start_round">Start a round</string>
     <string name="still_to_rank">Still to rank</string>
     <string name="answers_to_go">%1$d to go</string>
@@ -131,19 +125,19 @@
         <item quantity="one">%1$d more pattern ranked</item>
         <item quantity="other">%1$d more patterns ranked</item>
     </plurals>
-    <string name="list_ready">Your list is ready</string>
-    <string name="see_your_list">See your list</string>
+    <string name="list_ready">Every pattern is ranked</string>
+    <string name="see_your_list">See patterns</string>
     <string name="play_another_round">Play another round</string>
 
     <string name="faster_at">You’re %1$s faster at %2$s</string>
     <string name="training_done">Training done</string>
     <string name="before_to_after">%1$s to %2$s</string>
     <string name="no_change">%1$s, no change</string>
-    <string name="outline_legend">The outline is time you won back. We’ll mix a few of these into your next games to check it lasts.</string>
-    <string name="mixed_into_next">We’ll mix a few of these into your next games.</string>
+    <string name="outline_legend">Outline: time saved. Your next Quick play games will include a few of these.</string>
+    <string name="mixed_into_next">Your next Quick play games will include a few of these.</string>
     <string name="train_again">Train again</string>
 
-    <string name="no_answers">Solve a few and the ones that took you longest will show up here.</string>
+    <string name="no_answers">No questions solved</string>
     <string name="start_quick_play">Start Quick play</string>
     <string name="time_played">Time played: %1$s</string>
     <string name="spoken_addition">%1$d plus %2$d</string>
@@ -154,7 +148,6 @@
     <string name="no_answer_yet">No answer yet</string>
 
     <string name="custom_game">Custom game</string>
-    <string name="custom_game_about">Your own ranges, numbers and length</string>
     <string name="back">Back</string>
     <string name="save_as_preset">Save as preset</string>
     <string name="saved">Saved</string>
@@ -168,8 +161,8 @@
     <string name="all_operations">All four operations</string>
     <string name="tap_first_numbers">First number: tap the exact ones you want</string>
     <string name="tap_divisors">Divide by: tap the exact ones you want</string>
-    <string name="subtraction_reversed">Subtraction is the same sums in reverse.</string>
-    <string name="division_reversed">Division is the same sums in reverse.</string>
+    <string name="subtraction_reversed">Subtraction uses the same numbers in reverse.</string>
+    <string name="division_reversed">Division uses the same numbers in reverse.</string>
     <string name="first_number">First number</string>
     <string name="second_number">Second number</string>
     <string name="taken_away">Number taken away</string>
@@ -182,7 +175,6 @@
     <string name="no_limit">No limit</string>
     <string name="from_slowest">From your slowest patterns</string>
     <string name="percent">%1$d%%</string>
-    <string name="no_slowest_yet">Once some patterns are ranked as slow, you can mix them in here.</string>
     <string name="no_slowest_for_these">None of your slowest patterns fit these numbers.</string>
     <string name="play_for">Play for %1$d min</string>
     <string name="play_no_limit">Play with no limit</string>
@@ -201,10 +193,10 @@
     <string name="vibrate">Vibrate on each key</string>
     <string name="during_a_game">During a game</string>
     <string name="show_time_left">Show time left</string>
-    <string name="move_history_about">Moving to another phone? Export to a file, then import it there. It holds your games, settings and presets.</string>
+    <string name="move_history_about">To move to another phone, export a file and import it there. The file has your games, settings and presets.</string>
     <string name="export_history">Export history</string>
     <string name="import_history">Import history</string>
-    <string name="transfer_working">One moment…</string>
+    <string name="transfer_working">Please wait…</string>
     <plurals name="exported">
         <item quantity="one">%1$d game exported.</item>
         <item quantity="other">%1$d games exported.</item>
@@ -227,15 +219,15 @@
         <item quantity="one">%1$d game in the file is already on this phone and won’t be added twice.</item>
         <item quantity="other">%1$d games in the file are already on this phone and won’t be added twice.</item>
     </plurals>
-    <string name="import_warning">Your settings will change to the ones in the file, and its presets join yours. No games are deleted.</string>
+    <string name="import_warning">Your settings will change to the ones in the file, and its presets will be added to yours. No games are deleted.</string>
     <string name="import_confirm">Import</string>
     <string name="not_now">Not now</string>
     <string name="delete_history">Delete all history</string>
-    <string name="delete_history_about">Start again from nothing, with calibration.</string>
+    <string name="delete_history_about">Deletes all your games and your pattern ranking.</string>
     <string name="delete_history_title">Delete all history?</string>
     <plurals name="delete_history_warning">
-        <item quantity="one">You will lose your whole history: %1$d game, your scores and your pattern ranking. Settings and presets stay.</item>
-        <item quantity="other">You will lose your whole history: %1$d games, your scores and your pattern ranking. Settings and presets stay.</item>
+        <item quantity="one">This deletes %1$d game, your scores and your pattern ranking. Settings and presets stay.</item>
+        <item quantity="other">This deletes %1$d games, your scores and your pattern ranking. Settings and presets stay.</item>
     </plurals>
     <string name="cannot_be_undone">I understand this can’t be undone</string>
     <string name="tick_to_delete">Tick the box to delete</string>

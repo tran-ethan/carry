@@ -86,7 +86,7 @@ class PatternScreensTest {
     @Test
     fun homeShowsTheNumberItsListIsSortedBy() {
         rule.setContent { CarryTheme { HomeScreen(best = 46, insights, {}, {}, {}, {}, {}) } }
-        rule.onNodeWithText("These three slow you down the most").assertIsDisplayed()
+        rule.onNodeWithText("3 slowest patterns").assertIsDisplayed()
         rule.onNode(hasText("7 times two digits") and hasText("49% slower")).assertIsDisplayed()
         rule.onNode(hasText("Dividing by 8") and hasText("21% slower")).assertIsDisplayed()
     }
@@ -95,16 +95,17 @@ class PatternScreensTest {
     fun homeSaysHowMuchIsRanked() {
         var shown by mutableStateOf(Insights(PatternReport(emptyList(), emptyList(), Pattern.all)))
         rule.setContent { CarryTheme { HomeScreen(best = null, shown, {}, {}, {}, {}, {}) } }
-        rule.onNodeWithText("Calibrate gets you there sooner.", substring = true).assertIsDisplayed()
+        rule.onNodeWithText("Calibrate is faster.", substring = true).assertIsDisplayed()
 
         shown = Insights(PatternReport(emptyList(), sampleReport.onPace, sampleReport.needsMore))
-        rule.onNodeWithText("9 of 31 patterns ranked so far. Nothing has slowed you down so far.").assertIsDisplayed()
+        rule.onNodeWithText("No slow patterns yet").assertIsDisplayed()
+        rule.onNodeWithText("9 of 31 patterns ranked.").assertIsDisplayed()
 
         shown = insights
-        rule.onNodeWithText("15 of 31 patterns ranked so far.", substring = true).assertIsDisplayed()
+        rule.onNodeWithText("15 of 31 patterns ranked.", substring = true).assertIsDisplayed()
 
         shown = Insights(sampleReport.copy(needsMore = emptyList()))
-        rule.onNodeWithText("ranked so far", substring = true).assertDoesNotExist()
+        rule.onNodeWithText("patterns ranked", substring = true).assertDoesNotExist()
     }
 
     @Test
@@ -120,8 +121,7 @@ class PatternScreensTest {
         assertButtonFits("Train these 3")
         rule.onNodeWithContentDescription("Train Adding a number ending in 8")
             .performScrollTo().assertIsDisplayed().assertHeightIsAtLeast(48.dp)
-        rule.onNodeWithText("9 other patterns are on pace. 3 need more questions before they can be ranked. " +
-            "Calibrate asks only about these.")
+        rule.onNodeWithText("9 other patterns are on pace. 3 are not ranked yet.")
             .performScrollTo().assertIsDisplayed()
     }
 
@@ -152,15 +152,15 @@ class PatternScreensTest {
             CarryTheme { ResultsScreen(results, onPlayAgain = {}, onDone = {}) }
         }
         rule.onNodeWithText("5 more patterns ranked").assertIsDisplayed()
-        rule.onNodeWithText("14 of 31 patterns ranked so far.").assertIsDisplayed()
+        rule.onNodeWithText("14 of 31 patterns ranked.").assertIsDisplayed()
         rule.onNodeWithText("Play another round").assertIsDisplayed()
 
         ranking = RankingProgress(before = 14, after = 14)
         rule.onNodeWithText("Time’s up").assertIsDisplayed()
 
         ranking = RankingProgress(before = 30, after = 31)
-        rule.onNodeWithText("Your list is ready").assertIsDisplayed()
-        rule.onNodeWithText("See your list").assertIsDisplayed()
+        rule.onNodeWithText("Every pattern is ranked").assertIsDisplayed()
+        rule.onNodeWithText("See patterns").assertIsDisplayed()
     }
 
     @Test
@@ -198,6 +198,6 @@ class PatternScreensTest {
         rule.setContent { CarryTheme { PatternsScreen(Insights(report), emptyList(), {}, {}, {}) } }
         rule.onNodeWithText("You are at your usual pace on every pattern.").assertIsDisplayed()
         rule.onNodeWithText("9 patterns are on pace.").assertIsDisplayed()
-        rule.onNodeWithText("Calibrate asks only about these", substring = true).assertDoesNotExist()
+        rule.onNodeWithText("not ranked yet", substring = true).assertDoesNotExist()
     }
 }

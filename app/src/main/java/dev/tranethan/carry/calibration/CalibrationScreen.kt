@@ -58,7 +58,7 @@ fun CalibrationScreen(insights: Insights, onStart: () -> Unit, modifier: Modifie
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Text(
-                stringResource(R.string.calibration_title),
+                stringResource(R.string.calibration),
                 Modifier.semantics { heading() },
                 style = CarryType.title,
             )

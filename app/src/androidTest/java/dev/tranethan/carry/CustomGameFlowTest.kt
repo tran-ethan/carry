@@ -87,7 +87,7 @@ class CustomGameFlowTest {
         rule.onNodeWithContentDescription("End game").performClick()
 
         waitFor("Play again")
-        rule.onNodeWithText("All done").assertIsDisplayed()
+        rule.onNodeWithText("Game finished").assertIsDisplayed()
         rule.assertScore(4)
         val game = runBlocking { database.store.endedGames.first { it.isNotEmpty() } }.single()
         assertEquals(GameMode.CUSTOM, game.mode)
@@ -170,8 +170,7 @@ class CustomGameFlowTest {
     @Test
     fun anEmptyHistoryLeadsToAGame() {
         rule.onNodeWithText("Patterns").performClick()
-        rule.onNodeWithText("Your slowest patterns will show up here once you have answered some questions.")
-            .assertIsDisplayed()
+        rule.onNodeWithText("No slow patterns yet").assertIsDisplayed()
         rule.onNodeWithText("History").performClick()
         rule.onNodeWithText("Start Quick play").performClick()
         rule.onNode(question).assertIsDisplayed()

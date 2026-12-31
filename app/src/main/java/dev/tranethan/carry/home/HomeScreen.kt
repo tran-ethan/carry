@@ -31,6 +31,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
@@ -55,7 +56,7 @@ import dev.tranethan.carry.ui.theme.CarryTheme
 import dev.tranethan.carry.ui.theme.CarryType
 
 // Everything above the two rows when three patterns are shown, with a second line below them for progress.
-private val heightAboveRows = 626.dp
+private val heightAboveRows = 588.dp
 
 /** @param best null before the first complete game. */
 @Composable
@@ -93,10 +94,10 @@ fun HomeScreen(
                 when {
                     insights.slowest.isNotEmpty() -> Slowest(insights, onTrain, onChoosePatterns)
                     !insights.isEverythingRanked -> {
-                        Headline(stringResource(R.string.home_title))
+                        Headline(stringResource(R.string.no_slow_patterns_yet))
                         Text(
                             if (insights.isAnythingRanked) {
-                                progressText(insights.report.rankedCount) + " " + stringResource(R.string.no_slow_patterns_yet)
+                                progressText(insights.report.rankedCount)
                             } else {
                                 stringResource(R.string.how_ranking_works)
                             },
@@ -117,14 +118,12 @@ fun HomeScreen(
             ) {
                 GameRow(
                     stringResource(R.string.quick_play),
-                    stringResource(R.string.quick_play_summary),
                     onQuickPlay,
                     Modifier.heightIn(min = rowHeight),
                 ) { if (best == null) Chevron() else Best(best) }
                 HorizontalDivider(Modifier.padding(horizontal = 20.dp))
                 GameRow(
                     stringResource(R.string.custom_game),
-                    stringResource(R.string.custom_game_about),
                     onCustomGame,
                     Modifier.heightIn(min = rowHeight),
                 ) { Chevron() }
@@ -154,7 +153,6 @@ private fun Header(onSettings: () -> Unit) {
 @Composable
 private fun GameRow(
     name: String,
-    about: String,
     onClick: () -> Unit,
     modifier: Modifier,
     end: @Composable () -> Unit,
@@ -168,10 +166,7 @@ private fun GameRow(
         horizontalArrangement = Arrangement.spacedBy(16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Column(Modifier.weight(1f)) {
-            Text(name, style = CarryType.heading)
-            Text(about, color = MaterialTheme.colorScheme.onSurfaceVariant, style = CarryType.small)
-        }
+        Text(name, Modifier.weight(1f), style = CarryType.heading)
         end()
     }
 }
@@ -204,15 +199,7 @@ private fun Headline(text: String) {
 @Composable
 private fun Slowest(insights: Insights, onTrain: (List<Pattern>) -> Unit, onChoosePatterns: () -> Unit) {
     val slowest = insights.slowest
-    Headline(
-        stringResource(
-            when (slowest.size) {
-                1 -> R.string.one_slows_most
-                2 -> R.string.two_slow_most
-                else -> R.string.three_slow_most
-            },
-        ),
-    )
+    Headline(pluralStringResource(R.plurals.your_slowest, slowest.size, slowest.size))
     Column(Modifier.padding(vertical = 20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         val longest = slowest.map(::RodTimes).longestMillis()
         slowest.forEach { score ->

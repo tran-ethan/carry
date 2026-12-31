@@ -360,7 +360,7 @@ private fun SlowShare(share: Int, patterns: List<Pattern>, isAnythingSlow: Boole
             when {
                 patterns.isNotEmpty() -> patterns.joinToString { it.name }
                 isAnythingSlow -> stringResource(R.string.no_slowest_for_these)
-                else -> stringResource(R.string.no_slowest_yet)
+                else -> stringResource(R.string.no_slow_patterns_yet)
             },
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             style = CarryType.small,

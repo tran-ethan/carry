@@ -98,8 +98,8 @@ class SavingTest {
         openApp()
         waitFor("Paused")
         rule.onNodeWithText("Keep going").performClick()
-        waitFor("Your best yet")
-        rule.onNodeWithText("Up from 1").assertIsDisplayed()
+        waitFor("New best score")
+        rule.onNodeWithText("Previous best: 1").assertIsDisplayed()
         rule.onNodeWithText("4.9\u00A0s").assertIsDisplayed()
         rule.onNodeWithText("Done").performClick()
         rule.onNode(hasText("Quick play") and hasText("Best") and hasText("2")).assertIsDisplayed()
@@ -114,7 +114,7 @@ class SavingTest {
         rule.onNodeWithText("Today").assertIsDisplayed()
         rule.onNodeWithContentDescription("Quick play scores over the last 2 games: 1, 2").assertIsDisplayed()
         pressBack()
-        rule.onNodeWithText("How many can you solve in two minutes?").assertIsDisplayed()
+        rule.onNodeWithText("No slow patterns yet").assertIsDisplayed()
     }
 
     @Test
@@ -173,7 +173,7 @@ class SavingTest {
         rule.onNodeWithText("Quick play").performClick()
         rule.onNodeWithContentDescription("End game").performClick()
         rule.onNodeWithText("History").performClick()
-        rule.onNodeWithText("Games you play will show up here.").assertIsDisplayed()
+        rule.onNodeWithText("No games yet").assertIsDisplayed()
         assertEquals(null, runBlocking { database.store.unfinishedGame() })
     }
 
