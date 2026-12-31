@@ -152,4 +152,29 @@ class GameScreenTest {
         rule.onNodeWithText("7 × 86").assertDoesNotExist()
         rule.onNodeWithText("Time’s up").assertIsDisplayed()
     }
+
+    @Test
+    fun aHiddenTimeLeftStillRunsOut() {
+        var now = 0L
+        val game = Game(clock = { now }) { Question(Problem(7, Operation.MULTIPLICATION, 86)) }
+        rule.setContent {
+            CarryTheme { GameScreen(game, onPause = {}, onResume = {}, onLeave = {}, showsTimeLeft = false) }
+        }
+        rule.onNodeWithText("7 × 86").assertIsDisplayed()
+        rule.onNodeWithText("2:00").assertDoesNotExist()
+
+        now = 120_000
+        rule.runOnIdle { game.tick() }
+        rule.onNodeWithText("0:00").assertDoesNotExist()
+        rule.onNodeWithText("Time’s up").assertIsDisplayed()
+    }
+
+    @Test
+    fun aGameWithNoLimitStillShowsTheTimePlayed() {
+        val game = Game(clock = { 0 }, durationMillis = null) { Question(Problem(7, Operation.MULTIPLICATION, 86)) }
+        rule.setContent {
+            CarryTheme { GameScreen(game, onPause = {}, onResume = {}, onLeave = {}, showsTimeLeft = false) }
+        }
+        rule.onNodeWithText("0:00").assertIsDisplayed()
+    }
 }

@@ -123,6 +123,7 @@ class MovingTest {
         save(3_000, GameMode.CUSTOM, custom.toSettings(emptyList()), answers = 20)
         database.settings.setKeypadOrder(KeypadOrder.SEVEN_ON_TOP)
         database.settings.setVibrates(false)
+        database.settings.setShowsTimeLeft(false)
         database.settings.setCustom(custom)
         database.settings.addPreset(custom)
         rule.waitUntil(10_000) { settings().presets.isNotEmpty() }
@@ -138,6 +139,7 @@ class MovingTest {
         database.dao.deleteAll()
         database.settings.setKeypadOrder(KeypadOrder.ONE_ON_TOP)
         database.settings.setVibrates(true)
+        database.settings.setShowsTimeLeft(true)
         database.settings.setCustom(CustomGame())
         database.settings.removePreset(custom)
         rule.waitUntil(10_000) { settings().presets.isEmpty() }

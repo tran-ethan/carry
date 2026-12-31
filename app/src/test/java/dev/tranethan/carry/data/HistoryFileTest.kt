@@ -11,7 +11,9 @@ import java.io.ByteArrayOutputStream
 import java.io.IOException
 
 class HistoryFileTest {
-    private val sample = javaClass.getResource("/history-format-1.json")!!.readText().trim()
+    private val sample = sample(2)
+
+    private fun sample(format: Int) = javaClass.getResource("/history-format-$format.json")!!.readText().trim()
 
     private fun read(text: String) = HistoryFile.read { text.byteInputStream() }
 
@@ -51,6 +53,7 @@ class HistoryFileTest {
         settings = Settings(
             keypadOrder = KeypadOrder.SEVEN_ON_TOP,
             vibrates = false,
+            showsTimeLeft = false,
             custom = sevens,
             presets = listOf(
                 CustomGame(
@@ -64,9 +67,13 @@ class HistoryFileTest {
         ),
     )
 
-    /** Players keep their files, so this one has to open in every later version. */
+    /** Players keep their files, so these have to open in every later version. */
     @Test
-    fun `a file in the first format opens`() = assertEquals(expected, read(sample))
+    fun `a file in the first format opens`() =
+        assertEquals(expected.copy(settings = expected.settings.copy(showsTimeLeft = true)), read(sample(1)))
+
+    @Test
+    fun `a file in the second format opens`() = assertEquals(expected, read(sample))
 
     @Test
     fun `everything written can be read back`() {
@@ -84,6 +91,7 @@ class HistoryFileTest {
         listOf(
             "dev.tranethan.carry" to "another.app",
             "\"score\":1," to "",
+            "\"showsTimeLeft\":false," to "",
             "\"presets\"" to "\"other\"",
             "\"operation\":\"DIVISION\",\"right\":7" to "\"operation\":\"DIVISION\",\"right\":0",
             "\"left\":84" to "\"left\":-84",
@@ -101,7 +109,7 @@ class HistoryFileTest {
 
     @Test
     fun `a file from a newer version says so, whatever else is in it`() {
-        val newer = sample.replace("\"format\":1", "\"format\":2").replace("\"vibrates\"", "\"sounds\"")
+        val newer = sample.replace("\"format\":2", "\"format\":3").replace("\"vibrates\"", "\"sounds\"")
         assertThrows(HistoryFile.FromNewerVersion::class.java) { read(newer) }
     }
 }

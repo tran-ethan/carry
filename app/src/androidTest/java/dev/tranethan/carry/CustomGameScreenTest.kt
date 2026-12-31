@@ -192,12 +192,13 @@ class CustomGameScreenTest {
         var transfer by mutableStateOf<Transfer?>(Transfer.Failed.NOT_IMPORTED)
         showSmallWithLargeText {
             CarryTheme {
-                SettingsScreen(Settings(), {}, {}, gameCount = 1, transfer, {}, {}, {}, { transfer = null }, {}, {})
+                SettingsScreen(Settings(), {}, {}, {}, gameCount = 1, transfer, {}, {}, {}, { transfer = null }, {}, {})
             }
         }
         rule.onNodeWithText("1 2 3 on top").assertIsSelected()
         rule.onNodeWithText("7 8 9 on top").performScrollTo().assertIsDisplayed()
         rule.onNodeWithText("Vibrate on each key").performScrollTo().assertIsDisplayed().assertIsOn()
+        rule.onNodeWithText("Show time left").performScrollTo().assertIsDisplayed().assertIsOn()
         rule.onNodeWithText("Export history").performScrollTo().assertIsDisplayed().assertHeightIsAtLeast(56.dp)
         rule.onNodeWithText("Import history").performScrollTo().assertIsDisplayed().assertHeightIsAtLeast(56.dp)
         rule.onNodeWithText("The games could not be saved.", substring = true).performScrollTo().assertIsDisplayed()

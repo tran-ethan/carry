@@ -61,6 +61,7 @@ fun SettingsScreen(
     settings: Settings,
     onKeypadOrder: (KeypadOrder) -> Unit,
     onVibrates: (Boolean) -> Unit,
+    onShowsTimeLeft: (Boolean) -> Unit,
     gameCount: Int,
     transfer: Transfer?,
     onExport: (Uri) -> Unit,
@@ -89,19 +90,13 @@ fun SettingsScreen(
                 modifier,
             ) { KeypadPicture(order) }
         }
-        Row(
-            Modifier
-                .padding(top = 12.dp)
-                .fillMaxWidth()
-                .toggleable(settings.vibrates, role = Role.Switch, onValueChange = onVibrates)
-                .heightIn(min = 56.dp)
-                .padding(horizontal = 20.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(stringResource(R.string.vibrate), Modifier.weight(1f))
-            Switch(settings.vibrates, onCheckedChange = null)
-        }
+        SwitchRow(stringResource(R.string.vibrate), settings.vibrates, onVibrates, Modifier.padding(top = 12.dp))
+        Text(
+            stringResource(R.string.during_a_game),
+            Modifier.padding(start = 20.dp, top = 28.dp, end = 20.dp).semantics { heading() },
+            style = CarryType.heading,
+        )
+        SwitchRow(stringResource(R.string.show_time_left), settings.showsTimeLeft, onShowsTimeLeft)
         Column(Modifier.padding(start = 20.dp, top = 28.dp, end = 20.dp)) {
             Text(stringResource(R.string.tab_history), Modifier.semantics { heading() }, style = CarryType.heading)
             MoveHistory(gameCount > 0, transfer, onExport, onOpenFile)
@@ -110,6 +105,22 @@ fun SettingsScreen(
         if (transfer is Transfer.Ready) {
             ImportWarning(transfer, onImport = { onImport(transfer.file) }, onKeep = onForgetTransfer)
         }
+    }
+}
+
+@Composable
+private fun SwitchRow(text: String, isOn: Boolean, onChange: (Boolean) -> Unit, modifier: Modifier = Modifier) {
+    Row(
+        modifier
+            .fillMaxWidth()
+            .toggleable(isOn, role = Role.Switch, onValueChange = onChange)
+            .heightIn(min = 56.dp)
+            .padding(horizontal = 20.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(text, Modifier.weight(1f))
+        Switch(isOn, onCheckedChange = null)
     }
 }
 
@@ -261,5 +272,5 @@ private fun KeypadPicture(order: KeypadOrder) {
 @Preview(widthDp = 412, heightDp = 915)
 @Composable
 private fun SettingsScreenPreview() {
-    CarryTheme { SettingsScreen(Settings(), {}, {}, gameCount = 42, Transfer.Exported(42), {}, {}, {}, {}, {}, {}) }
+    CarryTheme { SettingsScreen(Settings(), {}, {}, {}, gameCount = 42, Transfer.Exported(42), {}, {}, {}, {}, {}, {}) }
 }

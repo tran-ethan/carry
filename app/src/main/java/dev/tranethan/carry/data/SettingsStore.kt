@@ -26,6 +26,7 @@ enum class KeypadOrder { ONE_ON_TOP, SEVEN_ON_TOP }
 data class Settings(
     val keypadOrder: KeypadOrder = KeypadOrder.ONE_ON_TOP,
     val vibrates: Boolean = true,
+    val showsTimeLeft: Boolean = true,
     val custom: CustomGame = CustomGame(),
     val presets: List<CustomGame> = emptyList(),
 )
@@ -42,6 +43,8 @@ class SettingsStore(private val preferences: DataStore<Preferences>) {
 
     fun setVibrates(vibrates: Boolean) = change { it[VIBRATES] = vibrates }
 
+    fun setShowsTimeLeft(shows: Boolean) = change { it[SHOWS_TIME_LEFT] = shows }
+
     fun setCustom(custom: CustomGame) = change { it[CUSTOM] = custom.encode() }
 
     fun addPreset(preset: CustomGame) = changePresets { listOf(preset) + (it - preset) }
@@ -53,6 +56,7 @@ class SettingsStore(private val preferences: DataStore<Preferences>) {
         val presets = (it.toSettings().presets + imported.presets.map { preset -> preset.simplified() }).distinct()
         it[SEVEN_ON_TOP] = imported.keypadOrder == KeypadOrder.SEVEN_ON_TOP
         it[VIBRATES] = imported.vibrates
+        it[SHOWS_TIME_LEFT] = imported.showsTimeLeft
         it[CUSTOM] = imported.custom.encode()
         it[PRESETS] = presets.encode()
     }
@@ -75,6 +79,7 @@ class SettingsStore(private val preferences: DataStore<Preferences>) {
     private fun Preferences.toSettings() = Settings(
         keypadOrder = if (this[SEVEN_ON_TOP] == true) KeypadOrder.SEVEN_ON_TOP else KeypadOrder.ONE_ON_TOP,
         vibrates = this[VIBRATES] ?: true,
+        showsTimeLeft = this[SHOWS_TIME_LEFT] ?: true,
         custom = this[CUSTOM]?.let(CustomGame::decode) ?: CustomGame(),
         presets = this[PRESETS].orEmpty().lines().mapNotNull(CustomGame::decode).map { it.simplified() }.distinct(),
     )
@@ -82,6 +87,7 @@ class SettingsStore(private val preferences: DataStore<Preferences>) {
     private companion object {
         val SEVEN_ON_TOP = booleanPreferencesKey("seven_on_top")
         val VIBRATES = booleanPreferencesKey("vibrates")
+        val SHOWS_TIME_LEFT = booleanPreferencesKey("shows_time_left")
         val CUSTOM = stringPreferencesKey("custom")
         val PRESETS = stringPreferencesKey("presets")
     }

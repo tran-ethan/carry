@@ -150,6 +150,7 @@ private fun Screens(
             onLeave = viewModel::leave,
             keypadOrder = settings.keypadOrder,
             vibrates = settings.vibrates,
+            showsTimeLeft = settings.showsTimeLeft,
         )
 
         results != null -> ResultsScreen(
@@ -186,6 +187,7 @@ private fun Screens(
             settings = settings,
             onKeypadOrder = viewModel.settingsStore::setKeypadOrder,
             onVibrates = viewModel.settingsStore::setVibrates,
+            onShowsTimeLeft = viewModel.settingsStore::setShowsTimeLeft,
             gameCount = games.size,
             transfer = viewModel.transfer,
             onExport = { uri: Uri ->

@@ -78,6 +78,7 @@ fun GameScreen(
     onLeave: () -> Unit,
     keypadOrder: KeypadOrder = KeypadOrder.ONE_ON_TOP,
     vibrates: Boolean = true,
+    showsTimeLeft: Boolean = true,
 ) {
     LaunchedEffect(game) {
         withFrameNanos {}
@@ -105,7 +106,7 @@ fun GameScreen(
         LimitFontScale(1.3f) {
             Column(Modifier.widthIn(max = 480.dp).fillMaxSize()) {
                 Header(game.score, onLeave)
-                if (game.isEndless) TimePlayed(game) else TimeLeft(game)
+                if (game.isEndless) TimePlayed(game) else if (showsTimeLeft) TimeLeft(game)
                 Column(
                     Modifier.weight(1f).fillMaxWidth().padding(horizontal = 20.dp),
                     verticalArrangement = Arrangement.spacedBy(20.dp, Alignment.CenterVertically),

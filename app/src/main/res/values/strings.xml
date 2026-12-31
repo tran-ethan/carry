@@ -199,6 +199,8 @@
     <string name="one_on_top">1 2 3 on top</string>
     <string name="seven_on_top">7 8 9 on top</string>
     <string name="vibrate">Vibrate on each key</string>
+    <string name="during_a_game">During a game</string>
+    <string name="show_time_left">Show time left</string>
     <string name="move_history_about">Moving to another phone? Export to a file, then import it there. It holds your games, settings and presets.</string>
     <string name="export_history">Export history</string>
     <string name="import_history">Import history</string>

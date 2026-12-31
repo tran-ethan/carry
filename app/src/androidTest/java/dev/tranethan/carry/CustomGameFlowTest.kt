@@ -154,6 +154,20 @@ class CustomGameFlowTest {
     }
 
     @Test
+    fun theTimeLeftCanBeHidden() {
+        rule.onNodeWithContentDescription("Settings").performClick()
+        rule.onNodeWithText("Show time left").performScrollTo().assertIsOn().performClick()
+        rule.waitUntil(5_000) { runBlocking { !database.settings.settings.first().showsTimeLeft } }
+        rule.onNodeWithText("Show time left").assertIsOff()
+        pressBack()
+        rule.onNodeWithText("Quick play").performClick()
+        rule.onNode(question).assertIsDisplayed()
+        rule.onNode(hasContentDescription("Time left", substring = true)).assertDoesNotExist()
+        rule.solve()
+        rule.assertScore(1)
+    }
+
+    @Test
     fun anEmptyHistoryLeadsToAGame() {
         rule.onNodeWithText("Patterns").performClick()
         rule.onNodeWithText("Your slowest patterns will show up here once you have answered some questions.")

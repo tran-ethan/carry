@@ -27,7 +27,7 @@ data class HistoryFile(val games: List<SavedGame>, val settings: Settings) {
 
     companion object {
         // Raise it with every change to the file, and keep reading the older formats.
-        private const val FORMAT = 1
+        private const val FORMAT = 2
         private const val APP = "dev.tranethan.carry"
 
         private val json = Json
@@ -42,7 +42,7 @@ data class HistoryFile(val games: List<SavedGame>, val settings: Settings) {
             require(header.app == APP)
             if (header.format > FORMAT) throw FromNewerVersion()
             val content = open().use { json.decodeFromStream<FileContent>(it) }
-            HistoryFile(content.games.map { it.toSavedGame() }, content.settings.toSettings())
+            HistoryFile(content.games.map { it.toSavedGame() }, content.settings.toSettings(content.format))
         } catch (e: IllegalArgumentException) {
             throw IOException(e)
         }
@@ -52,7 +52,7 @@ data class HistoryFile(val games: List<SavedGame>, val settings: Settings) {
 @Serializable
 private class FileHeader(val app: String, val format: Int)
 
-// Nothing here has a default, so a file with something missing is refused.
+// Only what an older format lacks has a default, so a file with something missing is refused.
 @Serializable
 private class FileContent(
     val app: String,
@@ -149,19 +149,22 @@ private class FileAnswer(
 private class FileSettings(
     val keypadOrder: KeypadOrder,
     val vibrates: Boolean,
+    val showsTimeLeft: Boolean? = null,
     val custom: String,
     val presets: List<String>,
 ) {
     constructor(settings: Settings) : this(
         keypadOrder = settings.keypadOrder,
         vibrates = settings.vibrates,
+        showsTimeLeft = settings.showsTimeLeft,
         custom = settings.custom.encode(),
         presets = settings.presets.map { it.encode() },
     )
 
-    fun toSettings() = Settings(
+    fun toSettings(format: Int) = Settings(
         keypadOrder = keypadOrder,
         vibrates = vibrates,
+        showsTimeLeft = if (format < 2) true else requireNotNull(showsTimeLeft),
         custom = decode(custom),
         presets = presets.map(::decode),
     )

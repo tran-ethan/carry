@@ -103,10 +103,10 @@ Bottom tabs: Play, Calibrate, Patterns, History. Calibrate is hidden once every 
 - **Pattern detail:** time against usual pace, what makes it slow, the problems behind it, "Train only this"
 - **History:** Quick play score chart and past games. Each opens its past game. Swiping one either way deletes it, after a warning.
 - **Past game:** day, score, average, and every question slowest first, with paused ones last. It can be deleted from here too.
-- **Game:** timer, score, question, answer and keypad only. A correct answer swaps the question at once, with no animation.
+- **Game:** timer, score, question, answer and keypad only. The time left can be hidden in Settings. A game with no limit always shows the time played. A correct answer swaps the question at once, with no animation.
 - **Results:** before and after for each trained pattern, score, average, and every question slowest first with the top 5 larger
 - **Custom game:** operations, exact numbers or ranges, length, share from slowest patterns, presets
-- **Settings:** 1 2 3 or 7 8 9 on top, vibration, moving history to another phone, and deleting it all. Export writes games, settings and presets to one file. Import adds the games that are missing and never deletes any, takes the settings over, and asks first. Deleting needs a tick in the warning, and settings and presets stay.
+- **Settings:** 1 2 3 or 7 8 9 on top, vibration, showing the time left, moving history to another phone, and deleting it all. Export writes games, settings and presets to one file. Import adds the games that are missing and never deletes any, takes the settings over, and asks first. Deleting needs a tick in the warning, and settings and presets stay.
 
 ## Design
 
